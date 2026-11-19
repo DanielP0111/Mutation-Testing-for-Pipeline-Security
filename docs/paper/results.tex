@@ -16,6 +16,7 @@ change any classification.
   \caption{Validity levels per target (3 runs per mutant; lowest level wins).}
   \label{tab:validity}
   \centering
+  \resizebox{\columnwidth}{!}{%
   \begin{tabular}{lrrrrr}
     \toprule
     Target & Mutants & effective & build\_valid & setup\_valid & setup\_failed \\
@@ -23,7 +24,7 @@ change any classification.
     git v2.48.0 & 20 & 6 & 10 & 0 & 4 \\
     GLib 2.80.0 & 11 & 4 & 4 & 1 & 2 \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}}
 \end{table}
 
 Most non-effective mutants are dependency-input mutations. Source-URL
@@ -51,6 +52,7 @@ either target (0 warnings; all 4 tests pass under the sandbox policy).
   confined (C) or not blocked (N).}
   \label{tab:defenses}
   \centering
+  \resizebox{\textwidth}{!}{%
   \begin{tabular}{lllll}
     \toprule
     Operator & Phase & Payload lands & git (wrap / Foreman / sandbox) & GLib (wrap / Foreman / sandbox) \\
@@ -64,7 +66,7 @@ either target (0 warnings; all 4 tests pass under the sandbox policy).
     \midrule
     Total & & & 1/6, 3/6, 5/6 & 0/4, 2/4, 4/4 \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}}
 \end{table*}
 
 \paragraph{Input pinning misses build-logic attacks.} The wrap integrity check
