@@ -1,0 +1,114 @@
+% Results + discussion draft for the CIS 6614 final report (ACM two-column).
+% Numbers: docs/results_2026-11-18.md (runs data/benchmark_final_nov17_{git,glib}).
+% TODO(rerun): op_011_modified now fills; if the final run includes it, add one
+% row (expected: same outcome as op_016) and update the totals.
+
+\section{Results}
+
+\subsection{Mutant Validity}
+Table~\ref{tab:validity} summarizes the validity oracle over three harness runs
+per mutant. No mutant changed level between runs (0 flaky). On git, 6 of 20
+applied mutants are \emph{effective}; on GLib, 4 of 11. The git result is
+identical to our earlier single-run evaluation, so the repeated runs did not
+change any classification.
+
+\begin{table}[t]
+  \caption{Validity levels per target (3 runs per mutant; lowest level wins).}
+  \label{tab:validity}
+  \centering
+  \begin{tabular}{lrrrrr}
+    \toprule
+    Target & Mutants & effective & build\_valid & setup\_valid & setup\_failed \\
+    \midrule
+    git v2.48.0 & 20 & 6 & 10 & 0 & 4 \\
+    GLib 2.80.0 & 11 & 4 & 4 & 1 & 2 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Most non-effective mutants are dependency-input mutations. Source-URL
+redirections (op\_001, op\_012) build and pass all tests but never contact the
+new URL, because Meson takes the archive from its package cache and checks it
+against the pinned \texttt{source\_hash}. Removing the hash (op\_002) makes
+setup fail for every required dependency (``Missing key `source\_hash'\,'').
+The one exception is git's \emph{optional} openssl dependency: without its hash,
+Meson silently disables the subproject, curl falls back to a build without
+OpenSSL, \texttt{libssl}/\texttt{libcrypto} disappear from the outputs, and
+every test still passes. Our \emph{feature\_disabled} effect classifies this
+mutant as effective. GLib has no optional hashed dependency, so op\_002 is
+never effective there. The XZ-style fixture read (op\_014) is effective on git
+but only \emph{setup\_valid} on GLib, because its template names a git test
+fixture that does not exist in GLib.
+
+\subsection{Defense Effectiveness}
+Table~\ref{tab:defenses} scores each defense on effective mutants only. On a
+clean rebuild, neither Foreman nor our sandbox raised a false positive on
+either target (0 warnings; all 4 tests pass under the sandbox policy).
+
+\begin{table*}[t]
+  \caption{Defense outcomes on effective mutants. Wrap check: blocked (B) or
+  allowed (--). Foreman: detected (D) or missed (--). Sandbox: prevented (P),
+  confined (C) or not blocked (N).}
+  \label{tab:defenses}
+  \centering
+  \begin{tabular}{llllll}
+    \toprule
+    Operator & Phase & Payload lands & git (wrap / Foreman / sandbox) & GLib (wrap / Foreman / sandbox) \\
+    \midrule
+    op\_015 configure hook, in-tree & setup & source root & -- / D / P & -- / D / P \\
+    op\_016 build hook, in-tree & compile & source root & -- / D / P & -- / D / P \\
+    op\_013 configure hook & setup & \texttt{/tmp} & -- / -- / C & -- / -- / C \\
+    op\_005 build hook & compile & \texttt{/tmp} & -- / -- / C & -- / -- / C \\
+    op\_014 fixture read & compile & \texttt{/tmp} (reads \texttt{t/}) & -- / D / C & not effective \\
+    op\_002 hash removal (openssl) & setup & feature disabled & B / -- / N & not effective \\
+    \midrule
+    Total & & & 1/6, 3/6, 5/6 & 0/4, 2/4, 4/4 \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\paragraph{Input pinning misses build-logic attacks.} The wrap integrity check
+blocks only the mutant that edits a wrap file (op\_002 on openssl). Every
+effective mutant that changes the project's own build logic passes it on both
+targets, because every dependency still matches its pin.
+
+\paragraph{Foreman's misses are about where it looks.} Foreman detects both
+in-tree payloads and the fixture read, and misses both \texttt{/tmp}
+payloads. The paired operators (op\_013/op\_015 and op\_005/op\_016) differ only in
+where the payload is written, so the difference isolates Foreman's observation
+boundary rather than the difficulty of the attack. It also misses op\_002,
+which touches no file outside its learned policy.
+
+\paragraph{The sandbox blocks most, but mostly by confinement.} The per-phase
+sandbox blocks 5/6 effective mutants on git and 4/4 on GLib. Only the in-tree
+writes are \emph{prevented}; the \texttt{/tmp} payloads still execute and are
+\emph{confined}, i.e., their effect is discarded with the phase. op\_002 is not
+blocked, because a configure-time downgrade is the build's own output and
+outlives every phase.
+
+\paragraph{The pattern replicates across targets.} Each defense behaves the
+same way on GLib as on git for every operator that is effective on both. On
+git no single defense covers all six effective mutants, but their union does.
+
+\section{Discussion and Limitations}
+\begin{itemize}
+  \item \textbf{Effects are proxies.} Markers, mock-server requests and disabled
+    subprojects stand in for damage; we do not execute real payloads.
+  \item \textbf{Confined is not prevented.} A confined payload still runs and
+    could act within its phase (e.g., read secrets); we report the two outcomes
+    separately for this reason.
+  \item \textbf{\texttt{build/} is shared between phases.} Both the learned
+    Foreman policy and the sandbox permit writes to \texttt{build/}, so state
+    staged there by one phase and consumed by a later one passes both defenses.
+    No current operator exercises this channel.
+  \item \textbf{One input check.} The only input-integrity check we evaluate is
+    our own wrap pinning; we do not claim the result for all supply-chain
+    tooling.
+  \item \textbf{Operator portability.} op\_014 hardcodes a git fixture; operators
+    need target-specific placeholders to transfer.
+  \item \textbf{Scale.} Two Meson targets, 31 mutants, 10 effective, reference
+    placement, a single host (Apple Silicon, Docker Desktop).
+  % TODO(Rejoice): inter-rater agreement on the 50-incident corpus, held-out
+  % generalization, benign-commit false-positive rate. Report if done by the
+  % freeze; otherwise list each here as a limitation.
+\end{itemize}
