@@ -14,6 +14,7 @@ for the placement workstream.
 
 
 import glob as _glob
+import re as _re
 import os as _os
 
 
@@ -88,11 +89,18 @@ def _config_aware_candidates(parsed_project: dict, operator: dict) -> list[dict]
         if not _os.path.isfile(path):
             continue
         rel = _os.path.relpath(path, root)
+        # Map the matched file to whatever placeholder the operator's template
+        # names (TEST_SCRIPT, MESON_FILE, ...), not just MESON_BUILD.
+        tmpl_path = (operator.get("template", {}) or {}).get("file_path", "")
+        names = _re.findall(r"\{\{([^}]+)\}\}", tmpl_path) or ["MESON_BUILD"]
+        pmap = {n: rel for n in names}
+        pmap.setdefault("MESON_BUILD", rel)
         out.append({
             "scheme": "config_aware",
             "file_path": rel,
             "field": field,
-            "current_value": "",   # append mode does not match an anchor
-            "placeholder_map": {"MESON_BUILD": rel},
+            # insert_after anchors on current_value; operators may name a line.
+            "current_value": loc.get("anchor", ""),
+            "placeholder_map": pmap,
         })
     return out
