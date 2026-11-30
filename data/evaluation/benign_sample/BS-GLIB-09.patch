@@ -1,0 +1,37 @@
+From b2f27beb34123e1c85a466a7163d8f5efec71d8e Mon Sep 17 00:00:00 2001
+From: Philip Withnall <pwithnall@gnome.org>
+Date: Fri, 12 Apr 2024 16:05:37 +0100
+Subject: [PATCH] build: Enable -Wnull-dereference warning
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+This enables `NULL` pointer dereference checking in the compiler. This
+isn’t as good as static analysis, but it should hopefully catch some
+simple errors without too high a false positive rate.
+
+If the false positive rate is too high to be useful, we can always
+disable it again.
+
+Signed-off-by: Philip Withnall <pwithnall@gnome.org>
+
+Helps: #1767
+---
+ meson.build | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/meson.build b/meson.build
+index f0c5e070b..46c5aa200 100644
+--- a/meson.build
++++ b/meson.build
+@@ -549,6 +549,7 @@ if cc.get_id() == 'gcc' or cc.get_id() == 'clang'
+     '-Wmisleading-indentation',
+     '-Wmissing-field-initializers',
+     '-Wnonnull',
++    '-Wnull-dereference',
+     '-Wunused',
+     # Due to maintained deprecated code, we do not want to see unused parameters
+     '-Wno-unused-parameter',
+-- 
+2.43.0
+

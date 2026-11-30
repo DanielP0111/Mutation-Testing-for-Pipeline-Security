@@ -1,0 +1,170 @@
+From 3656d57bbf4d82b62f368d56d3c4703f3916c2dc Mon Sep 17 00:00:00 2001
+From: Patrick Steinhardt <ps@pks.im>
+Date: Tue, 28 Jan 2025 09:41:27 +0100
+Subject: [PATCH] compat: drop `uncompress2()` compatibility shim
+
+Our compat library has an implementation of zlib's `uncompress2()`
+function that gets used when linking against an old version of zlib
+that doesn't yet have it. The last user of `uncompress2()` got removed
+in 15a60b747e (reftable/block: open-code call to `uncompress2()`,
+2024-04-08), so the compatibility code is not required anymore. Drop it.
+
+Signed-off-by: Patrick Steinhardt <ps@pks.im>
+Signed-off-by: Junio C Hamano <gitster@pobox.com>
+---
+ Makefile                  |  1 -
+ compat/zlib-uncompress2.c | 96 ---------------------------------------
+ git-compat-util.h         |  9 ----
+ meson.build               |  1 -
+ 4 files changed, 107 deletions(-)
+ delete mode 100644 compat/zlib-uncompress2.c
+
+diff --git a/Makefile b/Makefile
+index 97e8385b66..86c6c3d7ad 100644
+--- a/Makefile
++++ b/Makefile
+@@ -984,7 +984,6 @@ LIB_OBJS += commit.o
+ LIB_OBJS += compat/nonblock.o
+ LIB_OBJS += compat/obstack.o
+ LIB_OBJS += compat/terminal.o
+-LIB_OBJS += compat/zlib-uncompress2.o
+ LIB_OBJS += config.o
+ LIB_OBJS += connect.o
+ LIB_OBJS += connected.o
+diff --git a/compat/zlib-uncompress2.c b/compat/zlib-uncompress2.c
+deleted file mode 100644
+index 77a1b08048..0000000000
+--- a/compat/zlib-uncompress2.c
++++ /dev/null
+@@ -1,96 +0,0 @@
+-#include "git-compat-util.h"
+-
+-#if ZLIB_VERNUM < 0x1290
+-/* taken from zlib's uncompr.c
+-
+-   commit cacf7f1d4e3d44d871b605da3b647f07d718623f
+-   Author: Mark Adler <madler@alumni.caltech.edu>
+-   Date:   Sun Jan 15 09:18:46 2017 -0800
+-
+-       zlib 1.2.11
+-
+-*/
+-
+-/*
+- * Copyright (C) 1995-2003, 2010, 2014, 2016 Jean-loup Gailly, Mark Adler
+- * For conditions of distribution and use, see copyright notice in zlib.h
+- */
+-
+-/* clang-format off */
+-
+-/* ===========================================================================
+-     Decompresses the source buffer into the destination buffer.  *sourceLen is
+-   the byte length of the source buffer. Upon entry, *destLen is the total size
+-   of the destination buffer, which must be large enough to hold the entire
+-   uncompressed data. (The size of the uncompressed data must have been saved
+-   previously by the compressor and transmitted to the decompressor by some
+-   mechanism outside the scope of this compression library.) Upon exit,
+-   *destLen is the size of the decompressed data and *sourceLen is the number
+-   of source bytes consumed. Upon return, source + *sourceLen points to the
+-   first unused input byte.
+-
+-     uncompress returns Z_OK if success, Z_MEM_ERROR if there was not enough
+-   memory, Z_BUF_ERROR if there was not enough room in the output buffer, or
+-   Z_DATA_ERROR if the input data was corrupted, including if the input data is
+-   an incomplete zlib stream.
+-*/
+-int ZEXPORT uncompress2 (
+-    Bytef *dest,
+-    uLongf *destLen,
+-    const Bytef *source,
+-    uLong *sourceLen) {
+-    z_stream stream;
+-    int err;
+-    const uInt max = (uInt)-1;
+-    uLong len, left;
+-    Byte buf[1];    /* for detection of incomplete stream when *destLen == 0 */
+-
+-    len = *sourceLen;
+-    if (*destLen) {
+-	left = *destLen;
+-	*destLen = 0;
+-    }
+-    else {
+-	left = 1;
+-	dest = buf;
+-    }
+-
+-    stream.next_in = (z_const Bytef *)source;
+-    stream.avail_in = 0;
+-    stream.zalloc = (alloc_func)0;
+-    stream.zfree = (free_func)0;
+-    stream.opaque = (voidpf)0;
+-
+-    err = inflateInit(&stream);
+-    if (err != Z_OK) return err;
+-
+-    stream.next_out = dest;
+-    stream.avail_out = 0;
+-
+-    do {
+-	if (stream.avail_out == 0) {
+-	    stream.avail_out = left > (uLong)max ? max : (uInt)left;
+-	    left -= stream.avail_out;
+-	}
+-	if (stream.avail_in == 0) {
+-	    stream.avail_in = len > (uLong)max ? max : (uInt)len;
+-	    len -= stream.avail_in;
+-	}
+-	err = inflate(&stream, Z_NO_FLUSH);
+-    } while (err == Z_OK);
+-
+-    *sourceLen -= len + stream.avail_in;
+-    if (dest != buf)
+-	*destLen = stream.total_out;
+-    else if (stream.total_out && err == Z_BUF_ERROR)
+-	left = 1;
+-
+-    inflateEnd(&stream);
+-    return err == Z_STREAM_END ? Z_OK :
+-	   err == Z_NEED_DICT ? Z_DATA_ERROR  :
+-	   err == Z_BUF_ERROR && left + stream.avail_out ? Z_DATA_ERROR :
+-	   err;
+-}
+-#else
+-static void *dummy_variable = &dummy_variable;
+-#endif
+diff --git a/git-compat-util.h b/git-compat-util.h
+index e283c46c6f..d50f487c00 100644
+--- a/git-compat-util.h
++++ b/git-compat-util.h
+@@ -1540,15 +1540,6 @@ int common_exit(const char *file, int line, int code);
+ #define z_const
+ #include <zlib.h>
+ 
+-#if ZLIB_VERNUM < 0x1290
+-/*
+- * This is uncompress2, which is only available in zlib >= 1.2.9
+- * (released as of early 2017). See compat/zlib-uncompress2.c.
+- */
+-int uncompress2(Bytef *dest, uLongf *destLen, const Bytef *source,
+-		uLong *sourceLen);
+-#endif
+-
+ /*
+  * This include must come after system headers, since it introduces macros that
+  * replace system names.
+diff --git a/meson.build b/meson.build
+index af7ca042b9..80b10bbfb4 100644
+--- a/meson.build
++++ b/meson.build
+@@ -263,7 +263,6 @@ libgit_sources = [
+   'compat/nonblock.c',
+   'compat/obstack.c',
+   'compat/terminal.c',
+-  'compat/zlib-uncompress2.c',
+   'config.c',
+   'connect.c',
+   'connected.c',
+-- 
+2.43.0
+

@@ -1,0 +1,87 @@
+From 28911f7dcad1ccc6ac4f6939036de76bb4f4c09b Mon Sep 17 00:00:00 2001
+From: Patrick Steinhardt <ps@pks.im>
+Date: Wed, 22 Jan 2025 13:05:50 +0100
+Subject: [PATCH] meson: wire up fuzzers
+
+Meson does not yet know to build our fuzzers. Introduce a new build
+option "fuzzers" and wire up the fuzzers in case it is enabled. Adapt
+our CI jobs so that they build the fuzzers by default.
+
+Signed-off-by: Patrick Steinhardt <ps@pks.im>
+Signed-off-by: Junio C Hamano <gitster@pobox.com>
+---
+ ci/run-build-and-tests.sh |  3 ++-
+ meson.build               |  4 ++++
+ meson_options.txt         |  2 ++
+ oss-fuzz/meson.build      | 20 ++++++++++++++++++++
+ 4 files changed, 28 insertions(+), 1 deletion(-)
+ create mode 100644 oss-fuzz/meson.build
+
+diff --git a/ci/run-build-and-tests.sh b/ci/run-build-and-tests.sh
+index 76667a1277..6c828c3b75 100755
+--- a/ci/run-build-and-tests.sh
++++ b/ci/run-build-and-tests.sh
+@@ -53,7 +53,8 @@ case "$jobname" in
+ *-meson)
+ 	group "Configure" meson setup build . \
+ 		--warnlevel 2 --werror \
+-		--wrap-mode nofallback
++		--wrap-mode nofallback \
++		-Dfuzzers=true
+ 	group "Build" meson compile -C build --
+ 	if test -n "$run_tests"
+ 	then
+diff --git a/meson.build b/meson.build
+index a59072edf5..052bd80ac4 100644
+--- a/meson.build
++++ b/meson.build
+@@ -1906,6 +1906,10 @@ if get_option('tests')
+   subdir('t')
+ endif
+ 
++if get_option('fuzzers')
++  subdir('oss-fuzz')
++endif
++
+ subdir('bin-wrappers')
+ if get_option('docs') != []
+   subdir('Documentation')
+diff --git a/meson_options.txt b/meson_options.txt
+index 89b01bad04..34ba679cf9 100644
+--- a/meson_options.txt
++++ b/meson_options.txt
+@@ -95,3 +95,5 @@ option('tests', type: 'boolean', value: true,
+   description: 'Enable building tests. This requires Perl, but is separate from the "perl" option such that you can build tests without Perl features enabled.')
+ option('test_output_directory', type: 'string',
+   description: 'Path to the directory used to store test outputs')
++option('fuzzers', type: 'boolean', value: false,
++  description: 'Enable building fuzzers.')
+diff --git a/oss-fuzz/meson.build b/oss-fuzz/meson.build
+new file mode 100644
+index 0000000000..ed79665501
+--- /dev/null
++++ b/oss-fuzz/meson.build
+@@ -0,0 +1,20 @@
++fuzz_programs = [
++  'fuzz-commit-graph.c',
++  'fuzz-config.c',
++  'fuzz-credential-from-url-gently.c',
++  'fuzz-date.c',
++  'fuzz-pack-headers.c',
++  'fuzz-pack-idx.c',
++  'fuzz-parse-attr-line.c',
++  'fuzz-url-decode-mem.c',
++]
++
++foreach fuzz_program : fuzz_programs
++  executable(fs.stem(fuzz_program),
++    sources: [
++      'dummy-cmd-main.c',
++      fuzz_program,
++    ],
++    dependencies: [libgit, common_main],
++  )
++endforeach
+-- 
+2.43.0
+

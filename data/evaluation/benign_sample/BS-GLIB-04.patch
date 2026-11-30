@@ -1,0 +1,69 @@
+From e83e4c5535c24006c9b52fc95149603138a5c30c Mon Sep 17 00:00:00 2001
+From: Philip Withnall <pwithnall@gnome.org>
+Date: Tue, 19 Mar 2024 13:01:26 +0000
+Subject: [PATCH] tests: Mark several additional tests as can_fail on GNU Hurd
+
+These consistently fail on scheduled CI runs, which is not helping our
+ability to catch Hurd regressions.
+
+For example, https://gitlab.gnome.org/GNOME/glib/-/jobs/3709402
+
+Signed-off-by: Philip Withnall <pwithnall@gnome.org>
+
+See: #3148
+---
+ gio/tests/meson.build     | 2 ++
+ glib/tests/meson.build    | 4 ++++
+ gobject/tests/meson.build | 5 ++++-
+ 3 files changed, 10 insertions(+), 1 deletion(-)
+
+diff --git a/gio/tests/meson.build b/gio/tests/meson.build
+index 232ecca5e..9755bc90b 100644
+--- a/gio/tests/meson.build
++++ b/gio/tests/meson.build
+@@ -457,6 +457,8 @@ if host_machine.system() != 'windows'
+       'gdbus-connection-slow' : {
+         'extra_sources' : extra_sources,
+         'extra_programs': extra_programs + ['gdbus-connection-flush-helper'],
++        # FIXME: https://gitlab.gnome.org/GNOME/glib/-/issues/3148
++        'can_fail' : host_system == 'gnu',
+       },
+       'gdbus-error' : {'extra_sources' : extra_sources},
+       'gdbus-exit-on-close' : {'extra_sources' : extra_sources},
+diff --git a/glib/tests/meson.build b/glib/tests/meson.build
+index f6efc593a..85f40d2e1 100644
+--- a/glib/tests/meson.build
++++ b/glib/tests/meson.build
+@@ -141,9 +141,13 @@ glib_tests = {
+   'spawn-singlethread' : {
+     'dependencies' : [winsock2],
+     'extra_programs' : ['test-spawn-echo'],
++    # FIXME: https://gitlab.gnome.org/GNOME/glib/-/issues/3148
++    'can_fail' : host_system == 'gnu',
+   },
+   'spawn-test' : {
+     'extra_programs' : host_machine.system() == 'windows' ? ['spawn-test-win32-gui'] : [],
++    # FIXME: https://gitlab.gnome.org/GNOME/glib/-/issues/3148
++    'can_fail' : host_system == 'gnu',
+   },
+   'strfuncs' : {},
+   'string' : {
+diff --git a/gobject/tests/meson.build b/gobject/tests/meson.build
+index 713c1d737..a163e5f91 100644
+--- a/gobject/tests/meson.build
++++ b/gobject/tests/meson.build
+@@ -84,7 +84,10 @@ gobject_tests = {
+   'bindinggroup' : {},
+   'properties' : {},
+   'properties-introspection' : {},
+-  'reference' : {},
++  'reference' : {
++    # FIXME: https://gitlab.gnome.org/GNOME/glib/-/issues/3148
++    'can_fail' : host_system == 'gnu',
++  },
+   'flags' : {},
+   'value' : {},
+   'type' : {},
+-- 
+2.43.0
+

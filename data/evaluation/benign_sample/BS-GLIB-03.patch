@@ -1,0 +1,54 @@
+From 6da055b5ab30ae424b2398318b899e8d94d29bc9 Mon Sep 17 00:00:00 2001
+From: Simon McVittie <smcv@collabora.com>
+Date: Fri, 15 Mar 2024 14:49:27 +0000
+Subject: [PATCH] tests: Provide G_TEST_SRCDIR, G_TEST_BUILDDIR to lint scripts
+
+These scripts use $(readlink -f) to guess their own path if necessary,
+but macOS readlink doesn't support the -f option, and POSIX doesn't
+guarantee that readlink even exists.
+
+Resolves: https://gitlab.gnome.org/GNOME/glib/-/issues/3289
+Fixes: d7601f7e "Incorporate some lint checks into `meson test`"
+Signed-off-by: Simon McVittie <smcv@collabora.com>
+---
+ tests/meson.build | 10 +++++++---
+ 1 file changed, 7 insertions(+), 3 deletions(-)
+
+diff --git a/tests/meson.build b/tests/meson.build
+index 12c5b9f97..9ba1fb02b 100644
+--- a/tests/meson.build
++++ b/tests/meson.build
+@@ -1,6 +1,10 @@
+ # Copyright 2024 Collabora Ltd.
+ # SPDX-License-Identifier: LGPL-2.1-or-later
+ 
++test_env = environment()
++test_env.set('G_TEST_SRCDIR', meson.current_source_dir())
++test_env.set('G_TEST_BUILDDIR', meson.current_build_dir())
++
+ lint_scripts = [
+   'black.sh',
+   'flake8.sh',
+@@ -12,7 +16,7 @@ if have_bash
+   foreach test_name : lint_scripts
+     test(
+       test_name, files(test_name),
+-      env : common_test_env,
++      env : test_env,
+       suite : ['lint', 'no-valgrind'],
+       protocol : 'tap',
+     )
+@@ -23,7 +27,7 @@ test(
+   'check-missing-install-tag.py',
+   python,
+   args : ['-B', files('check-missing-install-tag.py')],
+-  env : common_test_env,
++  env : test_env,
+   suite : ['lint', 'no-valgrind'],
+   protocol : 'tap',
+-)
+\ No newline at end of file
++)
+-- 
+2.43.0
+

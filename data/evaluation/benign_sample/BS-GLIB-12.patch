@@ -1,0 +1,49 @@
+From c583162cc6d7078ff549c72615617092b0bc150a Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Hannes=20M=C3=BCller?= <>
+Date: Fri, 19 Apr 2024 18:36:23 +0200
+Subject: [PATCH] gunicode.h: fix warning with -Wcast-qual for define
+ g_utf8_next_char()
+
+The define for g_utf8_next_char(p) includes a not needed final cast to
+(char *). In fact, this cast has the adverse effect of causing a warning
+if p is a (const char *) with gcc/clang compiler option -Wcast-qual.
+So lets remove the not needed cast and add option -Werror=cast-qual
+to glib/tests/utf8-pointer.c which uses g_utf8_next_char().
+Now utf8-pointer.c compiles also with compiler option -Werror=cast-qual
+and passes all tests.
+---
+ glib/gunicode.h        | 2 +-
+ glib/tests/meson.build | 4 +++-
+ 2 files changed, 4 insertions(+), 2 deletions(-)
+
+diff --git a/glib/gunicode.h b/glib/gunicode.h
+index 6f359e155..0b1415f4c 100644
+--- a/glib/gunicode.h
++++ b/glib/gunicode.h
+@@ -806,7 +806,7 @@ GLIB_VAR const gchar * const g_utf8_skip;
+  * Before using this macro, use g_utf8_validate() to validate strings
+  * that may contain invalid UTF-8.
+  */
+-#define g_utf8_next_char(p) (char *)((p) + g_utf8_skip[*(const guchar *)(p)])
++#define g_utf8_next_char(p) ((p) + g_utf8_skip[*(const guchar *)(p)])
+ 
+ GLIB_AVAILABLE_IN_ALL
+ gunichar g_utf8_get_char           (const gchar  *p) G_GNUC_PURE;
+diff --git a/glib/tests/meson.build b/glib/tests/meson.build
+index 85f40d2e1..59261991d 100644
+--- a/glib/tests/meson.build
++++ b/glib/tests/meson.build
+@@ -169,7 +169,9 @@ glib_tests = {
+   'tree' : {},
+   'types' : {},
+   'utf8-performance' : {},
+-  'utf8-pointer' : {},
++  'utf8-pointer' : {
++    'c_args' : cc.get_id() == 'gcc' ? ['-Werror=cast-qual'] : [],
++  },
+   'utf8-validate' : {},
+   'utf8-misc' : {},
+   'utils' : {
+-- 
+2.43.0
+

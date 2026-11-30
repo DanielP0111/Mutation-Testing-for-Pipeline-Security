@@ -1,0 +1,636 @@
+{
+ "rule": "First 20 non-merge commits on the main development branch after the pinned tag that modify a Meson build file and apply cleanly (git apply --check) to the pinned tag. Each is applied alone to the pinned target.",
+ "commits": [
+  {
+   "id": "BS-GIT-01",
+   "project": "git",
+   "pinned_tag": "v2.48.0",
+   "commit": "8214e27d275915079ddf7c294c379515e34e8efb",
+   "date": "2024-12-30",
+   "title": "meson: consistenlty spell 'CommonCrypto'",
+   "commit_url": "https://github.com/git/git/commit/8214e27d275915079ddf7c294c379515e34e8efb",
+   "files_changed": [
+    "meson.build",
+    "meson_options.txt"
+   ],
+   "patch": "BS-GIT-01.patch"
+  },
+  {
+   "id": "BS-GIT-02",
+   "project": "git",
+   "pinned_tag": "v2.48.0",
+   "commit": "31eb6d7cf09c3fa668c1839d8c5759ab7cdf280c",
+   "date": "2024-12-30",
+   "title": "meson: deduplicate access to SHA1/SHA256 backend options",
+   "commit_url": "https://github.com/git/git/commit/31eb6d7cf09c3fa668c1839d8c5759ab7cdf280c",
+   "files_changed": [
+    "meson.build"
+   ],
+   "patch": "BS-GIT-02.patch"
+  },
+  {
+   "id": "BS-GIT-03",
+   "project": "git",
+   "pinned_tag": "v2.48.0",
+   "commit": "6a0ee54f9a3ebf667e86f7110c36b2240df96166",
+   "date": "2024-12-30",
+   "title": "meson: provide a summary of configured backends",
+   "commit_url": "https://github.com/git/git/commit/6a0ee54f9a3ebf667e86f7110c36b2240df96166",
+   "files_changed": [
+    "meson.build"
+   ],
+   "patch": "BS-GIT-03.patch"
+  },
+  {
+   "id": "BS-GIT-04",
+   "project": "git",
+   "pinned_tag": "v2.48.0",
+   "commit": "43850dcf9c4ca6407abdd167aa3acc098e0e0f7c",
+   "date": "2025-01-09",
+   "title": "t/unit-tests: convert hash to use clar test framework",
+   "commit_url": "https://github.com/git/git/commit/43850dcf9c4ca6407abdd167aa3acc098e0e0f7c",
+   "files_changed": [
+    "Makefile",
+    "t/meson.build",
+    "t/unit-tests/t-hash.c",
+    "t/unit-tests/u-hash.c"
+   ],
+   "patch": "BS-GIT-04.patch"
+  },
+  {
+   "id": "BS-GIT-05",
+   "project": "git",
+   "pinned_tag": "v2.48.0",
+   "commit": "4771501c0a125dd3560391cbd716c63a281e8244",
+   "date": "2025-01-14",
+   "title": "meson: ensure correct version-def.h is used",
+   "commit_url": "https://github.com/git/git/commit/4771501c0a125dd3560391cbd716c63a281e8244",
+   "files_changed": [
+    "meson.build",
+    "version.c"
+   ],
+   "patch": "BS-GIT-05.patch"
+  },
+  {
+   "id": "BS-GIT-06",
+   "project": "git",
+   "pinned_tag": "v2.48.0",
+   "commit": "1dca492eddf4f45cbeac4c7a0d77553211489593",
+   "date": "2025-01-14",
+   "title": "meson: fix missing deps for technical articles",
+   "commit_url": "https://github.com/git/git/commit/1dca492eddf4f45cbeac4c7a0d77553211489593",
+   "files_changed": [
+    "Documentation/technical/meson.build"
+   ],
+   "patch": "BS-GIT-06.patch"
+  },
+  {
+   "id": "BS-GIT-07",
+   "project": "git",
+   "pinned_tag": "v2.48.0",
+   "commit": "07892da045c51eb97ad77aabe1ae4c34170ab3b4",
+   "date": "2025-01-17",
+   "title": "meson: introduce build option for contrib",
+   "commit_url": "https://github.com/git/git/commit/07892da045c51eb97ad77aabe1ae4c34170ab3b4",
+   "files_changed": [
+    "contrib/meson.build",
+    "meson_options.txt"
+   ],
+   "patch": "BS-GIT-07.patch"
+  },
+  {
+   "id": "BS-GIT-08",
+   "project": "git",
+   "pinned_tag": "v2.48.0",
+   "commit": "8454b42f947e185a65b2950123493928558f2f5e",
+   "date": "2025-01-17",
+   "title": "meson: wire up the git-subtree(1) command",
+   "commit_url": "https://github.com/git/git/commit/8454b42f947e185a65b2950123493928558f2f5e",
+   "files_changed": [
+    "contrib/subtree/meson.build",
+    "meson.build"
+   ],
+   "patch": "BS-GIT-08.patch"
+  },
+  {
+   "id": "BS-GIT-09",
+   "project": "git",
+   "pinned_tag": "v2.48.0",
+   "commit": "c143dfa7ed4115d1fd7d23150a0314768377f108",
+   "date": "2025-01-17",
+   "title": "t/unit-tests: convert mem-pool test to use clar test framework",
+   "commit_url": "https://github.com/git/git/commit/c143dfa7ed4115d1fd7d23150a0314768377f108",
+   "files_changed": [
+    "Makefile",
+    "t/meson.build",
+    "t/unit-tests/t-mem-pool.c",
+    "t/unit-tests/u-mem-pool.c"
+   ],
+   "patch": "BS-GIT-09.patch"
+  },
+  {
+   "id": "BS-GIT-10",
+   "project": "git",
+   "pinned_tag": "v2.48.0",
+   "commit": "eb8728d88ab92d866f454a5b981b7bbfe4e2235b",
+   "date": "2025-01-21",
+   "title": "meson: stop disabling -Wsign-compare",
+   "commit_url": "https://github.com/git/git/commit/eb8728d88ab92d866f454a5b981b7bbfe4e2235b",
+   "files_changed": [
+    "meson.build"
+   ],
+   "patch": "BS-GIT-10.patch"
+  },
+  {
+   "id": "BS-GIT-11",
+   "project": "git",
+   "pinned_tag": "v2.48.0",
+   "commit": "6ff99174d152f0e1359c30e30ef08ab75b137037",
+   "date": "2025-01-22",
+   "title": "meson: populate project version via GIT-VERSION-GEN",
+   "commit_url": "https://github.com/git/git/commit/6ff99174d152f0e1359c30e30ef08ab75b137037",
+   "files_changed": [
+    "meson.build"
+   ],
+   "patch": "BS-GIT-11.patch"
+  },
+  {
+   "id": "BS-GIT-12",
+   "project": "git",
+   "pinned_tag": "v2.48.0",
+   "commit": "53d75bd3e4f1e1d6c721fd90f9754a80caa61fd5",
+   "date": "2025-01-22",
+   "title": "meson: fix dependencies for generated headers",
+   "commit_url": "https://github.com/git/git/commit/53d75bd3e4f1e1d6c721fd90f9754a80caa61fd5",
+   "files_changed": [
+    "meson.build"
+   ],
+   "patch": "BS-GIT-12.patch"
+  },
+  {
+   "id": "BS-GIT-13",
+   "project": "git",
+   "pinned_tag": "v2.48.0",
+   "commit": "5d0cf6bb3a126725f70529f205a32b4720f81183",
+   "date": "2025-01-22",
+   "title": "meson: wire up development environments",
+   "commit_url": "https://github.com/git/git/commit/5d0cf6bb3a126725f70529f205a32b4720f81183",
+   "files_changed": [
+    "meson.build"
+   ],
+   "patch": "BS-GIT-13.patch"
+  },
+  {
+   "id": "BS-GIT-14",
+   "project": "git",
+   "pinned_tag": "v2.48.0",
+   "commit": "28911f7dcad1ccc6ac4f6939036de76bb4f4c09b",
+   "date": "2025-01-22",
+   "title": "meson: wire up fuzzers",
+   "commit_url": "https://github.com/git/git/commit/28911f7dcad1ccc6ac4f6939036de76bb4f4c09b",
+   "files_changed": [
+    "ci/run-build-and-tests.sh",
+    "meson.build",
+    "meson_options.txt",
+    "oss-fuzz/meson.build"
+   ],
+   "patch": "BS-GIT-14.patch"
+  },
+  {
+   "id": "BS-GIT-15",
+   "project": "git",
+   "pinned_tag": "v2.48.0",
+   "commit": "3656d57bbf4d82b62f368d56d3c4703f3916c2dc",
+   "date": "2025-01-28",
+   "title": "compat: drop `uncompress2()` compatibility shim",
+   "commit_url": "https://github.com/git/git/commit/3656d57bbf4d82b62f368d56d3c4703f3916c2dc",
+   "files_changed": [
+    "Makefile",
+    "compat/zlib-uncompress2.c",
+    "git-compat-util.h",
+    "meson.build"
+   ],
+   "patch": "BS-GIT-15.patch"
+  },
+  {
+   "id": "BS-GIT-16",
+   "project": "git",
+   "pinned_tag": "v2.48.0",
+   "commit": "3f8f2abe05c0aeb0ea60768d44a99261ed456d44",
+   "date": "2025-01-28",
+   "title": "common-main: split init and exit code into new files",
+   "commit_url": "https://github.com/git/git/commit/3f8f2abe05c0aeb0ea60768d44a99261ed456d44",
+   "files_changed": [
+    "Makefile",
+    "common-exit.c",
+    "common-init.c",
+    "common-init.h",
+    "common-main.c",
+    "meson.build"
+   ],
+   "patch": "BS-GIT-16.patch"
+  },
+  {
+   "id": "BS-GIT-17",
+   "project": "git",
+   "pinned_tag": "v2.48.0",
+   "commit": "a3f79e9abdbdb27308ac7e3d9e362bcc361cecdc",
+   "date": "2025-02-03",
+   "title": "backfill: add builtin boilerplate",
+   "commit_url": "https://github.com/git/git/commit/a3f79e9abdbdb27308ac7e3d9e362bcc361cecdc",
+   "files_changed": [
+    ".gitignore",
+    "Documentation/git-backfill.txt",
+    "Documentation/meson.build",
+    "Makefile",
+    "builtin.h",
+    "builtin/backfill.c",
+    "command-list.txt",
+    "git.c",
+    "meson.build"
+   ],
+   "patch": "BS-GIT-17.patch"
+  },
+  {
+   "id": "BS-GIT-18",
+   "project": "git",
+   "pinned_tag": "v2.48.0",
+   "commit": "c5823641a6769a727d890a55160346d92808bc0c",
+   "date": "2025-02-18",
+   "title": "GIT-BUILD-OPTIONS: propagate project's source directory",
+   "commit_url": "https://github.com/git/git/commit/c5823641a6769a727d890a55160346d92808bc0c",
+   "files_changed": [
+    "GIT-BUILD-OPTIONS.in",
+    "Makefile",
+    "contrib/buildsystems/CMakeLists.txt",
+    "meson.build",
+    "t/lib-gettext.sh",
+    "t/t7609-mergetool--lib.sh"
+   ],
+   "patch": "BS-GIT-18.patch"
+  },
+  {
+   "id": "BS-GIT-19",
+   "project": "git",
+   "pinned_tag": "v2.48.0",
+   "commit": "d874d378379f4a2e7fa0a8ab52ff6e407f4da343",
+   "date": "2025-02-19",
+   "title": "meson: bump minimum required Perl version to 5.26.0",
+   "commit_url": "https://github.com/git/git/commit/d874d378379f4a2e7fa0a8ab52ff6e407f4da343",
+   "files_changed": [
+    "meson.build"
+   ],
+   "patch": "BS-GIT-19.patch"
+  },
+  {
+   "id": "BS-GIT-20",
+   "project": "git",
+   "pinned_tag": "v2.48.0",
+   "commit": "bd262d07b65af894b1014cd8cc2d02aaee65800b",
+   "date": "2025-02-26",
+   "title": "meson: fix exec path with enabled runtime prefix",
+   "commit_url": "https://github.com/git/git/commit/bd262d07b65af894b1014cd8cc2d02aaee65800b",
+   "files_changed": [
+    "meson.build"
+   ],
+   "patch": "BS-GIT-20.patch"
+  },
+  {
+   "id": "BS-GLIB-01",
+   "project": "gnome-glib",
+   "pinned_tag": "2.80.0",
+   "commit": "92a97c4f48e0c620b1498f9b8d065c168490d272",
+   "date": "2024-03-13",
+   "title": "meson: Fix a needless recompilation of some gdbus tests",
+   "commit_url": "https://github.com/GNOME/glib/commit/92a97c4f48e0c620b1498f9b8d065c168490d272",
+   "files_changed": [
+    "gio/tests/gdbus-object-manager-example/meson.build"
+   ],
+   "patch": "BS-GLIB-01.patch"
+  },
+  {
+   "id": "BS-GLIB-02",
+   "project": "gnome-glib",
+   "pinned_tag": "2.80.0",
+   "commit": "548ec9f186d373c4e55528a04d78450f6f2fceef",
+   "date": "2024-03-13",
+   "title": "docs: Reduce nesting of documentation directories",
+   "commit_url": "https://github.com/GNOME/glib/commit/548ec9f186d373c4e55528a04d78450f6f2fceef",
+   "files_changed": [
+    ".gitlab-ci.yml",
+    ".gitlab-ci/test-msys2.sh",
+    "docs/reference/gio/meson.build",
+    "docs/reference/girepository/meson.build",
+    "docs/reference/glib/meson.build",
+    "docs/reference/gmodule/meson.build",
+    "docs/reference/gobject/meson.build",
+    "docs/reference/meson.build"
+   ],
+   "patch": "BS-GLIB-02.patch"
+  },
+  {
+   "id": "BS-GLIB-03",
+   "project": "gnome-glib",
+   "pinned_tag": "2.80.0",
+   "commit": "6da055b5ab30ae424b2398318b899e8d94d29bc9",
+   "date": "2024-03-15",
+   "title": "tests: Provide G_TEST_SRCDIR, G_TEST_BUILDDIR to lint scripts",
+   "commit_url": "https://github.com/GNOME/glib/commit/6da055b5ab30ae424b2398318b899e8d94d29bc9",
+   "files_changed": [
+    "tests/meson.build"
+   ],
+   "patch": "BS-GLIB-03.patch"
+  },
+  {
+   "id": "BS-GLIB-04",
+   "project": "gnome-glib",
+   "pinned_tag": "2.80.0",
+   "commit": "e83e4c5535c24006c9b52fc95149603138a5c30c",
+   "date": "2024-03-19",
+   "title": "tests: Mark several additional tests as can_fail on GNU Hurd",
+   "commit_url": "https://github.com/GNOME/glib/commit/e83e4c5535c24006c9b52fc95149603138a5c30c",
+   "files_changed": [
+    "gio/tests/meson.build",
+    "glib/tests/meson.build",
+    "gobject/tests/meson.build"
+   ],
+   "patch": "BS-GLIB-04.patch"
+  },
+  {
+   "id": "BS-GLIB-05",
+   "project": "gnome-glib",
+   "pinned_tag": "2.80.0",
+   "commit": "0cb5a86745af4600b59df666f7abd1253426e2a2",
+   "date": "2024-03-20",
+   "title": "build: Post-release version bump",
+   "commit_url": "https://github.com/GNOME/glib/commit/0cb5a86745af4600b59df666f7abd1253426e2a2",
+   "files_changed": [
+    "meson.build"
+   ],
+   "patch": "BS-GLIB-05.patch"
+  },
+  {
+   "id": "BS-GLIB-06",
+   "project": "gnome-glib",
+   "pinned_tag": "2.80.0",
+   "commit": "013980d8398b1010c0e3414e5d1f06030fa557d2",
+   "date": "2024-03-25",
+   "title": "Use the python found by meson as the interpreter for installed scripts",
+   "commit_url": "https://github.com/GNOME/glib/commit/013980d8398b1010c0e3414e5d1f06030fa557d2",
+   "files_changed": [
+    "gio/gdbus-2.0/codegen/gdbus-codegen.in",
+    "gio/gdbus-2.0/codegen/meson.build",
+    "glib/gtester-report.in",
+    "glib/meson.build",
+    "gobject/glib-genmarshal.in",
+    "gobject/glib-mkenums.in",
+    "gobject/meson.build",
+    "meson.build"
+   ],
+   "patch": "BS-GLIB-06.patch"
+  },
+  {
+   "id": "BS-GLIB-07",
+   "project": "gnome-glib",
+   "pinned_tag": "2.80.0",
+   "commit": "b20647c2e28944a340979e053ef92e4cc79535dc",
+   "date": "2024-04-01",
+   "title": "docs: spelling and grammar fixes",
+   "commit_url": "https://github.com/GNOME/glib/commit/b20647c2e28944a340979e053ef92e4cc79535dc",
+   "files_changed": [
+    "docs/reference/gio/migrating-gconf.md",
+    "docs/reference/gio/migrating-gdbus.md",
+    "docs/reference/glib/conversion-macros.md",
+    "docs/reference/glib/data-structures.md",
+    "docs/reference/glib/gvariant-specification-1.0.rst",
+    "gio/gapplication.c",
+    "gio/gdbusintrospection.h",
+    "gio/gmenu.c",
+    "gio/gsocketclient.c",
+    "gio/gvfs.h",
+    "gio/gwin32appinfo.c",
+    "gio/gwin32networkmonitor.c",
+    "girepository/cmph/bdz.c",
+    "girepository/cmph/bdz.h",
+    "girepository/cmph/bdz_ph.c",
+    "girepository/cmph/bdz_ph.h",
+    "girepository/cmph/bitbool.h",
+    "girepository/cmph/bmz.c",
+    "girepository/cmph/bmz.h",
+    "girepository/cmph/bmz8.c",
+    "girepository/cmph/bmz8.h",
+    "girepository/cmph/brz.c",
+    "girepository/cmph/brz.h",
+    "girepository/cmph/chd.h",
+    "girepository/cmph/chd_ph.h",
+    "girepository/cmph/chm.c",
+    "girepository/cmph/chm.h",
+    "girepository/cmph/cmph.c",
+    "girepository/cmph/cmph.h",
+    "girepository/cmph/compressed_rank.h",
+    "girepository/cmph/compressed_seq.h",
+    "girepository/cmph/fch.c",
+    "girepository/cmph/fch.h",
+    "girepository/cmph/main.c",
+    "girepository/gitypelib-internal.h",
+    "girepository/gthash.c",
+    "glib/gconvert.c",
+    "glib/giochannel.h",
+    "glib/glib.stp.in",
+    "glib/gstdioprivate.h",
+    "glib/guri.c",
+    "glib/gwin32.c",
+    "glib/valgrind.h",
+    "gobject/gobject.c",
+    "gobject/gparam.c",
+    "gobject/gtype.h",
+    "gobject/gvaluearray.c",
+    "gthread/meson.build"
+   ],
+   "patch": "BS-GLIB-07.patch"
+  },
+  {
+   "id": "BS-GLIB-08",
+   "project": "gnome-glib",
+   "pinned_tag": "2.80.0",
+   "commit": "ffa639f0b7aae99cffd657bf306358dd623ca9d0",
+   "date": "2024-04-02",
+   "title": "glib/gthread-posix: Fix name of the futex_time64(2) test in the Meson log",
+   "commit_url": "https://github.com/GNOME/glib/commit/ffa639f0b7aae99cffd657bf306358dd623ca9d0",
+   "files_changed": [
+    "meson.build"
+   ],
+   "patch": "BS-GLIB-08.patch"
+  },
+  {
+   "id": "BS-GLIB-09",
+   "project": "gnome-glib",
+   "pinned_tag": "2.80.0",
+   "commit": "b2f27beb34123e1c85a466a7163d8f5efec71d8e",
+   "date": "2024-04-12",
+   "title": "build: Enable -Wnull-dereference warning",
+   "commit_url": "https://github.com/GNOME/glib/commit/b2f27beb34123e1c85a466a7163d8f5efec71d8e",
+   "files_changed": [
+    "meson.build"
+   ],
+   "patch": "BS-GLIB-09.patch"
+  },
+  {
+   "id": "BS-GLIB-10",
+   "project": "gnome-glib",
+   "pinned_tag": "2.80.0",
+   "commit": "34050a5c12f4344d38e8203806e82ff7d30bef9f",
+   "date": "2024-04-17",
+   "title": "codegen: Add license and copyright headers to remaining files",
+   "commit_url": "https://github.com/GNOME/glib/commit/34050a5c12f4344d38e8203806e82ff7d30bef9f",
+   "files_changed": [
+    "gio/gdbus-2.0/codegen/.flake8",
+    "gio/gdbus-2.0/codegen/meson.build"
+   ],
+   "patch": "BS-GLIB-10.patch"
+  },
+  {
+   "id": "BS-GLIB-11",
+   "project": "gnome-glib",
+   "pinned_tag": "2.80.0",
+   "commit": "8138246ab8f55e2243b7eae8a428643aa09bf815",
+   "date": "2024-04-17",
+   "title": "inotify: Add license and copyright headers to meson.build",
+   "commit_url": "https://github.com/GNOME/glib/commit/8138246ab8f55e2243b7eae8a428643aa09bf815",
+   "files_changed": [
+    "gio/inotify/meson.build"
+   ],
+   "patch": "BS-GLIB-11.patch"
+  },
+  {
+   "id": "BS-GLIB-12",
+   "project": "gnome-glib",
+   "pinned_tag": "2.80.0",
+   "commit": "c583162cc6d7078ff549c72615617092b0bc150a",
+   "date": "2024-04-21",
+   "title": "gunicode.h: fix warning with -Wcast-qual for define g_utf8_next_char()",
+   "commit_url": "https://github.com/GNOME/glib/commit/c583162cc6d7078ff549c72615617092b0bc150a",
+   "files_changed": [
+    "glib/gunicode.h",
+    "glib/tests/meson.build"
+   ],
+   "patch": "BS-GLIB-12.patch"
+  },
+  {
+   "id": "BS-GLIB-13",
+   "project": "gnome-glib",
+   "pinned_tag": "2.80.0",
+   "commit": "22ec5a96e3d7b1e17a4b0c31e00089ed17a12050",
+   "date": "2024-04-23",
+   "title": "girepository/introspection: correctly install .gir files into custom locations",
+   "commit_url": "https://github.com/GNOME/glib/commit/22ec5a96e3d7b1e17a4b0c31e00089ed17a12050",
+   "files_changed": [
+    "girepository/introspection/meson.build"
+   ],
+   "patch": "BS-GLIB-13.patch"
+  },
+  {
+   "id": "BS-GLIB-14",
+   "project": "gnome-glib",
+   "pinned_tag": "2.80.0",
+   "commit": "124b4571bb5ef5b268eeea987d00b756a4480fc0",
+   "date": "2024-04-23",
+   "title": "tests: Add a data-driven test for signal subscriptions",
+   "commit_url": "https://github.com/GNOME/glib/commit/124b4571bb5ef5b268eeea987d00b756a4480fc0",
+   "files_changed": [
+    "gio/tests/gdbus-subscribe.c",
+    "gio/tests/meson.build"
+   ],
+   "patch": "BS-GLIB-14.patch"
+  },
+  {
+   "id": "BS-GLIB-15",
+   "project": "gnome-glib",
+   "pinned_tag": "2.80.0",
+   "commit": "4e6dc4dee0e1c6407113597180d9616b4f275f94",
+   "date": "2024-05-02",
+   "title": "link with -latomic when needed",
+   "commit_url": "https://github.com/GNOME/glib/commit/4e6dc4dee0e1c6407113597180d9616b4f275f94",
+   "files_changed": [
+    "glib/meson.build",
+    "meson.build"
+   ],
+   "patch": "BS-GLIB-15.patch"
+  },
+  {
+   "id": "BS-GLIB-16",
+   "project": "gnome-glib",
+   "pinned_tag": "2.80.0",
+   "commit": "b2c11516e278a8e356d074c300f3545a62ce7eb7",
+   "date": "2024-05-05",
+   "title": "Add GBase64Encoder and Decoder",
+   "commit_url": "https://github.com/GNOME/glib/commit/b2c11516e278a8e356d074c300f3545a62ce7eb7",
+   "files_changed": [
+    "gio/gbase64decoder.c",
+    "gio/gbase64decoder.h",
+    "gio/gbase64encoder.c",
+    "gio/gbase64encoder.h",
+    "gio/gio.h",
+    "gio/giotypes.h",
+    "gio/meson.build",
+    "gio/tests/filter-cat.c"
+   ],
+   "patch": "BS-GLIB-16.patch"
+  },
+  {
+   "id": "BS-GLIB-17",
+   "project": "gnome-glib",
+   "pinned_tag": "2.80.0",
+   "commit": "cd45ba8638479d95dae43df018ec0ee81803ba63",
+   "date": "2024-05-07",
+   "title": "Correct installation directory of GVariant specification",
+   "commit_url": "https://github.com/GNOME/glib/commit/cd45ba8638479d95dae43df018ec0ee81803ba63",
+   "files_changed": [
+    "docs/reference/glib/meson.build"
+   ],
+   "patch": "BS-GLIB-17.patch"
+  },
+  {
+   "id": "BS-GLIB-18",
+   "project": "gnome-glib",
+   "pinned_tag": "2.80.0",
+   "commit": "5aafaa0cc9dc1b88235165128ff243626772745b",
+   "date": "2024-05-09",
+   "title": "glib/tests/constructor: Add test dependency on constructor_lib",
+   "commit_url": "https://github.com/GNOME/glib/commit/5aafaa0cc9dc1b88235165128ff243626772745b",
+   "files_changed": [
+    "glib/tests/meson.build"
+   ],
+   "patch": "BS-GLIB-18.patch"
+  },
+  {
+   "id": "BS-GLIB-19",
+   "project": "gnome-glib",
+   "pinned_tag": "2.80.0",
+   "commit": "3de5264f2416d3587ad9acc4f489754cd0f6ef14",
+   "date": "2024-05-09",
+   "title": "girrepository/tests: Add full gir dependencies on tests",
+   "commit_url": "https://github.com/GNOME/glib/commit/3de5264f2416d3587ad9acc4f489754cd0f6ef14",
+   "files_changed": [
+    "girepository/tests/meson.build"
+   ],
+   "patch": "BS-GLIB-19.patch"
+  },
+  {
+   "id": "BS-GLIB-20",
+   "project": "gnome-glib",
+   "pinned_tag": "2.80.0",
+   "commit": "0855968727f56bc2d33ce32e38aa5a08c6f50a53",
+   "date": "2024-05-09",
+   "title": "Add g_converter_convert_bytes",
+   "commit_url": "https://github.com/GNOME/glib/commit/0855968727f56bc2d33ce32e38aa5a08c6f50a53",
+   "files_changed": [
+    "gio/gconverter.c",
+    "gio/gconverter.h",
+    "gio/tests/converter.c",
+    "gio/tests/meson.build"
+   ],
+   "patch": "BS-GLIB-20.patch"
+  }
+ ]
+}

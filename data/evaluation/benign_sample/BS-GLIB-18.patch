@@ -1,0 +1,26 @@
+From 5aafaa0cc9dc1b88235165128ff243626772745b Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Marco=20Trevisan=20=28Trevi=C3=B1o=29?= <mail@3v1n0.net>
+Date: Wed, 8 May 2024 23:10:19 +0200
+Subject: [PATCH] glib/tests/constructor: Add test dependency on
+ constructor_lib
+
+Otherwise we may build the test but not its dependent library
+---
+ glib/tests/meson.build | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/glib/tests/meson.build b/glib/tests/meson.build
+index 59261991d..cbce66faf 100644
+--- a/glib/tests/meson.build
++++ b/glib/tests/meson.build
+@@ -352,6 +352,7 @@ if host_machine.system() == 'windows' or have_dlopen_dlsym
+                  '-DBUILD_TEST_EXECUTABLE',
+                  '-DPREFIX=app'],
+       'dependencies' : libdl_dep,
++      'depends': constructor_lib,
+       'link_with': [constructor_helper]
+     }
+   }
+-- 
+2.43.0
+

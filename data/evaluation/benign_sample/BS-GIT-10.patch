@@ -1,0 +1,33 @@
+From eb8728d88ab92d866f454a5b981b7bbfe4e2235b Mon Sep 17 00:00:00 2001
+From: Patrick Steinhardt <ps@pks.im>
+Date: Mon, 20 Jan 2025 17:17:19 +0100
+Subject: [PATCH] meson: stop disabling -Wsign-compare
+
+In 4f9264b0cd (config.mak.dev: drop `-Wno-sign-compare`, 2024-12-06) we
+have started an effort to make our codebase compile with -Wsign-compare.
+But while we removed the -Wno-sign-compare flag from "config.mak.dev",
+we didn't adjust the Meson build instructions in the same way.
+
+Fix this.
+
+Signed-off-by: Patrick Steinhardt <ps@pks.im>
+Signed-off-by: Junio C Hamano <gitster@pobox.com>
+---
+ meson.build | 1 -
+ 1 file changed, 1 deletion(-)
+
+diff --git a/meson.build b/meson.build
+index 0064eb64f5..07744c73b1 100644
+--- a/meson.build
++++ b/meson.build
+@@ -708,7 +708,6 @@ if get_option('warning_level') in ['2','3', 'everything'] and compiler.get_argum
+     # These are disabled because we have these all over the place.
+     '-Wno-empty-body',
+     '-Wno-missing-field-initializers',
+-    '-Wno-sign-compare',
+   ]
+     if compiler.has_argument(cflag)
+       libgit_c_args += cflag
+-- 
+2.43.0
+

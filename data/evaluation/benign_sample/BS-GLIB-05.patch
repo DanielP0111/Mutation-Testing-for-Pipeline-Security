@@ -1,0 +1,26 @@
+From 0cb5a86745af4600b59df666f7abd1253426e2a2 Mon Sep 17 00:00:00 2001
+From: Philip Withnall <pwithnall@gnome.org>
+Date: Wed, 20 Mar 2024 11:54:39 +0000
+Subject: [PATCH] build: Post-release version bump
+
+This opens up the development cycle for 2.82.
+
+Signed-off-by: Philip Withnall <pwithnall@gnome.org>
+---
+ meson.build | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/meson.build b/meson.build
+index 753454209..b82e2bf3b 100644
+--- a/meson.build
++++ b/meson.build
+@@ -1,5 +1,5 @@
+ project('glib', 'c',
+-  version : '2.80.0',
++  version : '2.81.0',
+   # NOTE: See the policy in docs/meson-version.md before changing the Meson dependency
+   meson_version : '>= 1.2.0',
+   default_options : [
+-- 
+2.43.0
+

@@ -1,0 +1,119 @@
+From 8454b42f947e185a65b2950123493928558f2f5e Mon Sep 17 00:00:00 2001
+From: Patrick Steinhardt <ps@pks.im>
+Date: Fri, 17 Jan 2025 10:56:07 +0100
+Subject: [PATCH] meson: wire up the git-subtree(1) command
+
+Wire up the git-subtree(1) command, which is part of "contrib/". Note
+that we have to move around the exact location where we include the
+"contrib/" subdirectory so that it comes after building the docs so that
+we have access to some of the common functionality.
+
+Signed-off-by: Patrick Steinhardt <ps@pks.im>
+Signed-off-by: Junio C Hamano <gitster@pobox.com>
+---
+ contrib/subtree/meson.build | 71 +++++++++++++++++++++++++++++++++++++
+ meson.build                 |  3 +-
+ 2 files changed, 73 insertions(+), 1 deletion(-)
+ create mode 100644 contrib/subtree/meson.build
+
+diff --git a/contrib/subtree/meson.build b/contrib/subtree/meson.build
+new file mode 100644
+index 0000000000..a752a188df
+--- /dev/null
++++ b/contrib/subtree/meson.build
+@@ -0,0 +1,71 @@
++git_subtree = custom_target(
++  input: 'git-subtree.sh',
++  output: 'git-subtree',
++  command: [
++    shell,
++    meson.project_source_root() / 'generate-script.sh',
++    '@INPUT@',
++    '@OUTPUT@',
++    meson.project_build_root() / 'GIT-BUILD-OPTIONS',
++  ],
++  install: true,
++  install_dir: get_option('libexecdir') / 'git-core',
++)
++
++subtree_test_environment = test_environment
++subtree_test_environment.prepend('PATH', meson.current_build_dir())
++
++test('t7900-subtree', shell,
++  args: [ 't7900-subtree.sh' ],
++  env: subtree_test_environment,
++  workdir: meson.current_source_dir() / 't',
++  depends: test_dependencies + bin_wrappers + [ git_subtree ],
++  timeout: 0,
++)
++
++if get_option('docs').contains('man')
++  subtree_xml = custom_target(
++    command: asciidoc_common_options + [
++      '--backend=' + asciidoc_docbook,
++      '--doctype=manpage',
++      '--out-file=@OUTPUT@',
++      '@INPUT@',
++    ],
++    depends: documentation_deps,
++    input: 'git-subtree.txt',
++    output: 'git-subtree.xml',
++  )
++
++  custom_target(
++    command: [
++      xmlto,
++      '-m', '@INPUT@',
++      'man',
++      subtree_xml,
++      '-o',
++      meson.current_build_dir(),
++    ] + xmlto_extra,
++    input: [
++      '../../Documentation/manpage-normal.xsl',
++    ],
++    output: 'git-subtree.1',
++    install: true,
++    install_dir: get_option('mandir') / 'man1',
++  )
++endif
++
++if get_option('docs').contains('html')
++  custom_target(
++    command: asciidoc_common_options + [
++      '--backend=' + asciidoc_html,
++      '--doctype=manpage',
++      '--out-file=@OUTPUT@',
++      '@INPUT@',
++    ],
++    depends: documentation_deps,
++    input: 'git-subtree.txt',
++    output: 'git-subtree.html',
++    install: true,
++    install_dir: get_option('datadir') / 'doc/git-doc',
++  )
++endif
+diff --git a/meson.build b/meson.build
+index 0064eb64f5..ac7f6ef38b 100644
+--- a/meson.build
++++ b/meson.build
+@@ -1857,7 +1857,6 @@ endforeach
+ if intl.found()
+   subdir('po')
+ endif
+-subdir('contrib')
+ 
+ # Gitweb requires Perl, so we disable the auto-feature if Perl was not found.
+ # We make sure further up that Perl is required in case the gitweb option is
+@@ -1884,6 +1883,8 @@ if get_option('docs') != []
+   subdir('Documentation')
+ endif
+ 
++subdir('contrib')
++
+ foreach key, value : {
+   'DIFF': diff.full_path(),
+   'GIT_TEST_CMP': diff.full_path() + ' -u',
+-- 
+2.43.0
+

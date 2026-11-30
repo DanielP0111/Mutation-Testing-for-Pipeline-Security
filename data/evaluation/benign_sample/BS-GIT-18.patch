@@ -1,0 +1,132 @@
+From c5823641a6769a727d890a55160346d92808bc0c Mon Sep 17 00:00:00 2001
+From: Patrick Steinhardt <ps@pks.im>
+Date: Tue, 18 Feb 2025 08:45:49 +0100
+Subject: [PATCH] GIT-BUILD-OPTIONS: propagate project's source directory
+
+A couple of our tests require knowledge around where to find the
+project's source directory in order to locate files required for the
+test itself. Until now we have been wiring these up ad-hoc via new,
+specialized variables catered to the specific usecase. This is quite
+awkward though, as every test that potentially needs to locate paths
+relative to the source directory needs to grow another variable.
+
+Introduce a new "GIT_SOURCE_DIR" variable into GIT-BUILD-OPTIONS to stop
+this proliferation. Remove existing variables that can be derived from
+it.
+
+Signed-off-by: Patrick Steinhardt <ps@pks.im>
+Signed-off-by: Junio C Hamano <gitster@pobox.com>
+---
+ GIT-BUILD-OPTIONS.in                | 3 +--
+ Makefile                            | 3 +--
+ contrib/buildsystems/CMakeLists.txt | 3 +--
+ meson.build                         | 3 +--
+ t/lib-gettext.sh                    | 2 +-
+ t/t7609-mergetool--lib.sh           | 2 +-
+ 6 files changed, 6 insertions(+), 10 deletions(-)
+
+diff --git a/GIT-BUILD-OPTIONS.in b/GIT-BUILD-OPTIONS.in
+index ada575fbcb..0a9884e0ad 100644
+--- a/GIT-BUILD-OPTIONS.in
++++ b/GIT-BUILD-OPTIONS.in
+@@ -9,14 +9,13 @@ GIT_PERF_MAKE_COMMAND=@GIT_PERF_MAKE_COMMAND@
+ GIT_PERF_MAKE_OPTS=@GIT_PERF_MAKE_OPTS@
+ GIT_PERF_REPEAT_COUNT=@GIT_PERF_REPEAT_COUNT@
+ GIT_PERF_REPO=@GIT_PERF_REPO@
++GIT_SOURCE_DIR=@GIT_SOURCE_DIR@
+ GIT_TEST_CMP=@GIT_TEST_CMP@
+ GIT_TEST_CMP_USE_COPIED_CONTEXT=@GIT_TEST_CMP_USE_COPIED_CONTEXT@
+ GIT_TEST_GITPERLLIB=@GIT_TEST_GITPERLLIB@
+ GIT_TEST_INDEX_VERSION=@GIT_TEST_INDEX_VERSION@
+-GIT_TEST_MERGE_TOOLS_DIR=@GIT_TEST_MERGE_TOOLS_DIR@
+ GIT_TEST_OPTS=@GIT_TEST_OPTS@
+ GIT_TEST_PERL_FATAL_WARNINGS=@GIT_TEST_PERL_FATAL_WARNINGS@
+-GIT_TEST_POPATH=@GIT_TEST_POPATH@
+ GIT_TEST_TEMPLATE_DIR=@GIT_TEST_TEMPLATE_DIR@
+ GIT_TEST_TEXTDOMAINDIR=@GIT_TEST_TEXTDOMAINDIR@
+ GIT_TEST_UTF8_LOCALE=@GIT_TEST_UTF8_LOCALE@
+diff --git a/Makefile b/Makefile
+index cd0806e1e6..a3483e15c4 100644
+--- a/Makefile
++++ b/Makefile
+@@ -3192,14 +3192,13 @@ GIT-BUILD-OPTIONS: FORCE
+ 		-e "s|@GIT_PERF_MAKE_OPTS@|\'$(GIT_PERF_MAKE_OPTS)\'|" \
+ 		-e "s|@GIT_PERF_REPEAT_COUNT@|\'$(GIT_PERF_REPEAT_COUNT)\'|" \
+ 		-e "s|@GIT_PERF_REPO@|\'$(GIT_PERF_REPO)\'|" \
++		-e "s|@GIT_SOURCE_DIR@|\'$(shell pwd)\'|" \
+ 		-e "s|@GIT_TEST_CMP@|\'$(GIT_TEST_CMP)\'|" \
+ 		-e "s|@GIT_TEST_CMP_USE_COPIED_CONTEXT@|\'$(GIT_TEST_CMP_USE_COPIED_CONTEXT)\'|" \
+ 		-e "s|@GIT_TEST_GITPERLLIB@|\'$(shell pwd)/perl/build/lib\'|" \
+ 		-e "s|@GIT_TEST_INDEX_VERSION@|\'$(GIT_TEST_INDEX_VERSION)\'|" \
+-		-e "s|@GIT_TEST_MERGE_TOOLS_DIR@|\'$(shell pwd)/mergetools\'|" \
+ 		-e "s|@GIT_TEST_OPTS@|\'$(GIT_TEST_OPTS)\'|" \
+ 		-e "s|@GIT_TEST_PERL_FATAL_WARNINGS@|\'$(GIT_TEST_PERL_FATAL_WARNINGS)\'|" \
+-		-e "s|@GIT_TEST_POPATH@|\'$(shell pwd)/po\'|" \
+ 		-e "s|@GIT_TEST_TEMPLATE_DIR@|\'$(shell pwd)/templates/blt\'|" \
+ 		-e "s|@GIT_TEST_TEXTDOMAINDIR@|\'$(shell pwd)/po/build/locale\'|" \
+ 		-e "s|@GIT_TEST_UTF8_LOCALE@|\'$(GIT_TEST_UTF8_LOCALE)\'|" \
+diff --git a/contrib/buildsystems/CMakeLists.txt b/contrib/buildsystems/CMakeLists.txt
+index 3179e7ff7a..c6fbd57e15 100644
+--- a/contrib/buildsystems/CMakeLists.txt
++++ b/contrib/buildsystems/CMakeLists.txt
+@@ -1169,14 +1169,13 @@ string(REPLACE "@GIT_PERF_MAKE_COMMAND@" "" git_build_options "${git_build_optio
+ string(REPLACE "@GIT_PERF_MAKE_OPTS@" "" git_build_options "${git_build_options}")
+ string(REPLACE "@GIT_PERF_REPEAT_COUNT@" "" git_build_options "${git_build_options}")
+ string(REPLACE "@GIT_PERF_REPO@" "" git_build_options "${git_build_options}")
++string(REPLACE "@GIT_SOURCE_DIR@" "${CMAKE_SOURCE_DIR}" git_build_options "${git_build_options}")
+ string(REPLACE "@GIT_TEST_CMP@" "" git_build_options "${git_build_options}")
+ string(REPLACE "@GIT_TEST_CMP_USE_COPIED_CONTEXT@" "" git_build_options "${git_build_options}")
+ string(REPLACE "@GIT_TEST_GITPERLLIB@" "'${CMAKE_BINARY_DIR}/perl/build/lib'" git_build_options "${git_build_options}")
+ string(REPLACE "@GIT_TEST_INDEX_VERSION@" "" git_build_options "${git_build_options}")
+-string(REPLACE "@GIT_TEST_MERGE_TOOLS_DIR@" "'${CMAKE_BINARY_DIR}/mergetools'" git_build_options "${git_build_options}")
+ string(REPLACE "@GIT_TEST_OPTS@" "" git_build_options "${git_build_options}")
+ string(REPLACE "@GIT_TEST_PERL_FATAL_WARNINGS@" "" git_build_options "${git_build_options}")
+-string(REPLACE "@GIT_TEST_POPATH@" "'${CMAKE_BINARY_DIR}/po'" git_build_options "${git_build_options}")
+ string(REPLACE "@GIT_TEST_TEMPLATE_DIR@" "'${CMAKE_BINARY_DIR}/templates/blt'" git_build_options "${git_build_options}")
+ string(REPLACE "@GIT_TEST_TEXTDOMAINDIR@" "'${CMAKE_BINARY_DIR}/po/build/locale'" git_build_options "${git_build_options}")
+ string(REPLACE "@GIT_TEST_UTF8_LOCALE@" "" git_build_options "${git_build_options}")
+diff --git a/meson.build b/meson.build
+index 0df3872c6a..d77d7b6b60 100644
+--- a/meson.build
++++ b/meson.build
+@@ -1960,10 +1960,9 @@ subdir('contrib')
+ 
+ foreach key, value : {
+   'DIFF': diff.full_path(),
++  'GIT_SOURCE_DIR': meson.project_source_root(),
+   'GIT_TEST_CMP': diff.full_path() + ' -u',
+   'GIT_TEST_GITPERLLIB': meson.project_build_root() / 'perl',
+-  'GIT_TEST_MERGE_TOOLS_DIR': meson.project_source_root() / 'mergetools',
+-  'GIT_TEST_POPATH': meson.project_source_root() / 'po',
+   'GIT_TEST_TEMPLATE_DIR': meson.project_build_root() / 'templates',
+   'GIT_TEST_TEXTDOMAINDIR': meson.project_build_root() / 'po',
+   'PAGER_ENV': get_option('pager_environment'),
+diff --git a/t/lib-gettext.sh b/t/lib-gettext.sh
+index 7a734c6973..b3dd68b0b9 100644
+--- a/t/lib-gettext.sh
++++ b/t/lib-gettext.sh
+@@ -7,7 +7,7 @@
+ . ./test-lib.sh
+ 
+ GIT_TEXTDOMAINDIR="$GIT_TEST_TEXTDOMAINDIR"
+-GIT_PO_PATH="$GIT_TEST_POPATH"
++GIT_PO_PATH="$GIT_SOURCE_DIR/po"
+ export GIT_TEXTDOMAINDIR GIT_PO_PATH
+ 
+ if test -n "$GIT_TEST_INSTALLED"
+diff --git a/t/t7609-mergetool--lib.sh b/t/t7609-mergetool--lib.sh
+index e8e205707e..af3ad284ee 100755
+--- a/t/t7609-mergetool--lib.sh
++++ b/t/t7609-mergetool--lib.sh
+@@ -7,7 +7,7 @@ Testing basic merge tools options'
+ . ./test-lib.sh
+ 
+ test_expect_success 'mergetool --tool=vimdiff creates the expected layout' '
+-	. "$GIT_TEST_MERGE_TOOLS_DIR"/vimdiff &&
++	. "$GIT_SOURCE_DIR"/mergetools/vimdiff &&
+ 	run_unit_tests
+ '
+ 
+-- 
+2.43.0
+
