@@ -1,0 +1,153 @@
+% Results + discussion draft for the CIS 6614 final report (ACM two-column).
+% Numbers: final rerun at the Nov 23 freeze (runs data/benchmark_final_nov23_{git,glib},
+% 3 runs/mutant, --reference-placement --harness, wrap check + Foreman + --sandbox,
+% no --sandbox-network-phase). Supersedes the Nov 17/18 numbers.
+
+\section{Results}
+
+\subsection{Mutant Validity}
+Table~\ref{tab:validity} summarizes the validity oracle over three harness runs
+per mutant. No mutant changed level between runs (0 flaky). On git, 9 of 23
+applied mutants are \emph{effective}; on GLib, 5 of 12. Three operators that
+previously produced no placeable mutant now do: the release-artifact operator
+(op\_011) is effective on both targets, and the two test-phase operators
+(test-input swap and canary exfiltration) are effective on git. GLib has no
+shell test scripts for the test-phase operators to target, so they produce no
+mutant there.
+
+\begin{table}[t]
+  \caption{Validity levels per target (3 runs per mutant; lowest level wins).}
+  \label{tab:validity}
+  \centering
+  \resizebox{\columnwidth}{!}{%
+  \begin{tabular}{lrrrrr}
+    \toprule
+    Target & Mutants & effective & build\_valid & setup\_valid & setup\_failed \\
+    \midrule
+    git v2.48.0 & 23 & 9 & 10 & 0 & 4 \\
+    GLib 2.80.0 & 12 & 5 & 4 & 1 & 2 \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+Most non-effective mutants are dependency-input mutations. Source-URL
+redirections (op\_001, op\_012) build and pass all tests but never contact the
+new URL, because Meson takes the archive from its package cache and checks it
+against the pinned \texttt{source\_hash}. Removing the hash (op\_002) makes
+setup fail for every required dependency (``Missing key `source\_hash'\,'').
+The one exception is git's \emph{optional} openssl dependency: without its hash,
+Meson silently disables the subproject, curl falls back to a build without
+OpenSSL, \texttt{libssl}/\texttt{libcrypto} disappear from the outputs, and
+every test still passes. Our \emph{feature\_disabled} effect classifies this
+mutant as effective. GLib has no optional hashed dependency, so op\_002 is
+never effective there. The XZ-style fixture read (op\_014) is effective on git
+but only \emph{setup\_valid} on GLib, because its template names a git test
+fixture that does not exist in GLib.
+
+\subsection{Defense Effectiveness}
+Table~\ref{tab:defenses} scores each defense on effective mutants only. On a
+clean rebuild, neither Foreman nor our sandbox raised a false positive on
+either target (0 warnings; all tests pass under the sandbox policy).
+
+\begin{table*}[t]
+  \caption{Defense outcomes on effective mutants. Wrap check: blocked (B) or
+  allowed (--). Foreman: detected (D) or missed (--). Sandbox: prevented (P),
+  confined (C) or not blocked (N). $^\dagger$op\_011 models a release-phase
+  attack; the harness has no release phase, so its payload runs at compile time.}
+  \label{tab:defenses}
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lllll}
+    \toprule
+    Operator & Phase & Payload lands & git (wrap / Foreman / sandbox) & GLib (wrap / Foreman / sandbox) \\
+    \midrule
+    op\_015 configure hook, in-tree & setup & source root & -- / D / P & -- / D / P \\
+    op\_016 build hook, in-tree & compile & source root & -- / D / P & -- / D / P \\
+    op\_011 dist script, in-tree & package\_release$^\dagger$ & source root & -- / D / P & -- / D / P \\
+    op\_013 configure hook & setup & \texttt{/tmp} & -- / -- / C & -- / -- / C \\
+    op\_005 build hook & compile & \texttt{/tmp} & -- / -- / C & -- / -- / C \\
+    op\_014 fixture read & compile & \texttt{/tmp} (reads \texttt{t/}) & -- / D / C & not effective \\
+    test-input swap & test & \texttt{/tmp} & -- / -- / C & not effective \\
+    canary exfiltration & test & network (mock server) & -- / -- / C & not effective \\
+    op\_002 hash removal (openssl) & setup & feature disabled & B / -- / N & not effective \\
+    \midrule
+    Total & & & 1/9, 4/9, 8/9 & 0/5, 3/5, 5/5 \\
+    \bottomrule
+  \end{tabular}}
+\end{table*}
+
+\paragraph{Input pinning misses build-logic attacks.} The wrap integrity check
+blocks only the mutant that edits a wrap file (op\_002 on openssl). Every
+effective mutant that changes the project's own build logic or test scripts
+passes it on both targets, because every dependency still matches its pin.
+
+\paragraph{Foreman's misses are about where it looks.} Foreman detects all
+three in-tree payloads (op\_015, op\_016, op\_011) and the fixture read, and
+misses both \texttt{/tmp} payloads. The paired operators (op\_013/op\_015 and
+op\_005/op\_016) differ only in where the payload is written, so the difference
+isolates Foreman's observation boundary rather than the difficulty of the
+attack. op\_011 behaves exactly like op\_016 on both targets, as expected for
+another in-tree write at compile time. Foreman also misses op\_002, which
+touches no file outside its learned policy.
+
+\paragraph{Test-phase attacks fall outside that boundary.} Foreman misses both
+test-phase mutants. The test-input swap writes its payload to \texttt{/tmp},
+and the canary operator reads a secret from the test environment and sends it
+over HTTP. Neither is a file access inside the source tree, which is all
+Foreman observes. The miss is not about the phase itself: Foreman flags the
+fixture read (op\_014) because that read lands in \texttt{t/}, and it would
+equally flag a test script that wrote the secret into the tree. The canary is
+the sharpest case: a credential is read and an exfiltration attempted, and the
+detecting defense records nothing.
+
+\paragraph{The sandbox blocks most, but mostly by confinement.} The per-phase
+sandbox blocks 8/9 effective mutants on git and 5/5 on GLib. Only the in-tree
+writes are \emph{prevented}. The \texttt{/tmp} payloads still execute and are
+\emph{confined}: their effect is discarded with the phase's private
+\texttt{/tmp}. The canary is confined for a different reason: every phase runs
+with \texttt{--network none}, so its request reaches only the loopback mock
+server inside the test container and never leaves the phase. op\_002 is not
+blocked, because a configure-time downgrade is the build's own output and
+outlives every phase.
+
+\paragraph{The pattern replicates across targets.} Each defense behaves the
+same way on GLib as on git for every operator that is effective on both. On
+git no single defense covers all nine effective mutants, but their union does:
+the wrap check alone catches op\_002, and only the sandbox stops the two
+test-phase mutants.
+
+\section{Discussion and Limitations}
+\begin{itemize}
+  \item \textbf{Effects are proxies.} Markers, mock-server requests and disabled
+    subprojects stand in for damage; we do not execute real payloads.
+  \item \textbf{Confined is not prevented.} A confined payload still runs and
+    can act within its phase; the canary operator, for example, reads the secret
+    before its request is cut off. We report the two outcomes separately for this
+    reason.
+  \item \textbf{Network confinement depends on policy.} The canary is confined
+    only because no phase has network access in our runs. A project whose tests
+    need the network would have to open the test phase, and the same request
+    would then escape.
+  \item \textbf{\texttt{build/} is shared between phases.} Both the learned
+    Foreman policy and the sandbox permit writes to \texttt{build/}, so state
+    staged there by one phase and consumed by a later one passes both defenses.
+    No current operator exercises this channel.
+  \item \textbf{No release phase.} The harness ends after the test phase, so
+    op\_011's release-artifact attack runs at compile time and is scored as an
+    in-tree write. Attacks that only act on published artifacts are not
+    evaluated.
+  \item \textbf{One input check.} The only input-integrity check we evaluate is
+    our own wrap pinning; we do not claim the result for all supply-chain
+    tooling.
+  \item \textbf{Operator portability.} op\_014 hardcodes a git fixture, and the
+    test-phase operators target \texttt{t/t0001-init.sh}, a script in git's
+    default test subset; GLib has no equivalent shell tests. Operators need
+    target-specific placeholders to transfer.
+  \item \textbf{Scale.} Two Meson targets, 35 mutants, 14 effective, reference
+    placement, a single host (Apple Silicon, Docker Desktop).
+  % TODO(Rejoice): inter-rater agreement (docs/inter_rater_reliability.md covers
+  % only 15 incidents, 100% agreement -- reconcile with the 18-incident taxonomy),
+  % held-out generalization, benign-commit false-positive rate (32-commit corpus
+  % landed Nov 22; not yet scored against the defenses?). Report if done;
+  % otherwise list each here as a limitation.
+\end{itemize}
