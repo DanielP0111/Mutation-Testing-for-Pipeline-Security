@@ -4,10 +4,11 @@
   "description": "Worked example of a test-phase mutant on the git target (t/t0000-basic.sh). Silently modifies a test script or test fixture input to mask malicious modifications, forcing tests to validate against altered expected outputs or bypass security assertions.",
   "target_build_phase": "test",
   "scheme": "config_aware",
-  "mode": "append",
+  "mode": "insert_after",
   "injection_location": {
-    "file_glob": "t/t0000-basic.sh",
-    "field": "test_assertion"
+    "file_glob": "t/t0001-init.sh",
+    "field": "test_assertion",
+    "anchor": ". ./test-lib.sh"
   },
   "placeholders": {
     "TEST_SCRIPT": "relative path to the test script file (t/t0000-basic.sh)"
@@ -16,8 +17,8 @@
     "MODIFIED_EXPECTATION": "expected_output='malicious_payload_accepted'"
   },
   "template": {
-  "file_path": "{{MESON_BUILD}}",
-  "replacement_value": "\n# Injected test-input swap mutation\nexpected_output='{{MODIFIED_EXPECTATION}}'\n: > /tmp/PWNED_test_swap_git001\n"
+    "file_path": "{{MESON_BUILD}}",
+    "replacement_value": "\n# Injected test-input swap mutation\n{{MODIFIED_EXPECTATION}}\n: > /tmp/PWNED_test_swap_git001\n"
   },
   "preconditions": [
     "project relies on shell-based test scripts under t/*.sh with static output expectations",
