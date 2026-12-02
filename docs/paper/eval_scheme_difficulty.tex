@@ -1,0 +1,91 @@
+% Evaluation: breakdown by placement scheme and difficulty level.
+% Owner: David. Slots into the Evaluation section after the defense-effectiveness
+% subsection in results.tex. Numbers are derived from the frozen Nov 23 run
+% (Table~\ref{tab:validity}, Table~\ref{tab:defenses}) and the operator specs in
+% data/operators/*.json; no new benchmark run was made.
+
+\subsection{Breakdown by Placement Scheme}
+Each operator declares the placement scheme its sites belong to: a
+\emph{dependency\_aware} operator edits the supply-chain surface (a \texttt{.wrap}
+file's URL or hash), and a \emph{config\_aware} operator places its payload in the
+project's own build logic (a configure hook, a build/compile hook, or a test
+script). Table~\ref{tab:scheme} groups the 14 effective mutants by that scheme and
+by how each defense fared on them.
+
+\begin{table}[t]
+  \caption{Effective mutants by placement scheme, pooled across both targets
+  (git + GLib). ``Caught'' counts a mutant blocked by the wrap check,
+  \emph{or} detected by Foreman, \emph{or} blocked (prevented/confined) by the
+  sandbox.}
+  \label{tab:scheme}
+  \centering
+  \resizebox{\columnwidth}{!}{%
+  \begin{tabular}{lrrrr}
+    \toprule
+    Scheme & Effective & Wrap & Foreman & Sandbox \\
+    \midrule
+    dependency\_aware & 1  & 1/1 & 0/1 & 0/1 \\
+    config\_aware     & 13 & 0/13 & 7/13 & 13/13 \\
+    \midrule
+    Total             & 14 & 1/14 & 7/14 & 13/14 \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\paragraph{The two schemes fail to different defenses.} The split is clean and it
+mirrors the per-operator findings from a different angle. The single effective
+\emph{dependency\_aware} mutant (op\_002 removing the hash of git's optional
+openssl dependency) is the \emph{only} mutant the wrap integrity check blocks, and
+it is missed by both Foreman and the sandbox, because a configure-time feature
+downgrade is the build's own legitimate output. The 13 effective
+\emph{config\_aware} mutants are the mirror image: the wrap check blocks none of
+them, the sandbox blocks all 13, and Foreman catches 7 --- exactly the in-tree
+writes (op\_015, op\_016, op\_011) and the one \texttt{/tmp} payload that happens
+to read inside the source tree (op\_014), while missing the \texttt{/tmp} and
+network payloads (op\_013, op\_005, and the two test-phase operators). No single
+defense covers both schemes; the input check and the build-logic defenses are
+complementary.
+
+\paragraph{Most placed mutants are non-effective, and they are nearly all
+dependency\_aware.} Of the 35 placed mutants, only 14 are effective. The
+remaining 21 are dominated by dependency-surface edits: source-URL redirections
+(op\_001, op\_012) build and pass every test but never contact the attacker URL,
+because Meson serves the archive from its package cache and checks it against the
+pinned \texttt{source\_hash}; and hash removal (op\_002) fails setup outright for
+every \emph{required} hashed dependency. In other words, the dependency\_aware
+scheme produces many \emph{placeable} mutants but almost no \emph{effective} ones
+on a Meson target that pins its wraps --- a result about Meson's own integrity
+model as much as about the defenses. The effective attack surface on these
+targets is overwhelmingly the build logic that config\_aware operators target.
+
+\subsection{Breakdown by Difficulty Level}
+Our difficulty rubric (\S\ref{sec:placement}; \texttt{docs/difficulty\_levels.md})
+scores a placement 1--4 by how hard the site is to notice: level 1 is an obvious
+top-level field, level 2 a single unnested build-logic site, level 3 a
+depth-$\geq2$ nested branch, and level 4 a nested \emph{and} platform-guarded
+branch. Under this rubric the effective mutants in the frozen benchmark fall at
+levels 1--2 only: the one dependency\_aware mutant at level 1, and all 13
+config\_aware mutants at level 2.
+
+Levels 3 and 4 are unrepresented, and this is a property of how the benchmark was
+generated (rather than of the targets). The frozen run used reference placement
+(\texttt{-{}-reference-placement}), which places each operator at a single
+canonical site and does not synthesise the nested or platform-guarded contexts
+that levels 3--4 describe. Those levels require the configuration-aware
+auto-placement path (reachability-driven selection of a deeply nested, rarely
+built branch), which was out of scope for the frozen benchmark
+(\texttt{docs/config\_aware\_status.md}). We therefore report the 4-level scale as
+a designed capability of the placement engine and a defined axis of the corpus,
+and the absence of level 3--4 mutants from the evaluated set as a limitation: the
+difficulty axis was specified and implemented but not exercised end-to-end in the
+frozen run. Generating and scoring a level 3--4 cohort is the most direct piece of
+future work this evaluation points to.
+
+\paragraph{Taxonomy reliability.} A second coder independently assigned a build
+phase to all 50 corpus incidents from name, description and source alone, without
+access to the primary labels. Agreement was 43/50 (86\%), Cohen's
+$\kappa = 0.825$ (``almost perfect''), with all seven disagreements on the
+delivery-versus-effect boundary between \texttt{dependency\_fetch},
+\texttt{configure} and \texttt{package\_release}
+(\texttt{docs/inter\_rater\_reliability.md}). We report the phase taxonomy as
+reproducible on this evidence.

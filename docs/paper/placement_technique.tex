@@ -1,0 +1,71 @@
+% Technique: Placement subsection.
+% Owner: David. Slots into the Technique section. Describes the placement layer
+% as committed in src/placement/ and docs/{difficulty_levels,config_aware_status}.md.
+
+\subsection{Placement}
+\label{sec:placement}
+An operator describes what to inject, and placement decides where in a
+specific target it goes. The placement layer reads the parsed project and, for a
+given operator, emits zero or more \emph{candidate} sites. Every candidate is a
+uniform record --- \texttt{scheme}, \texttt{file\_path}, \texttt{field},
+\texttt{current\_value}, and a \texttt{placeholder\_map} binding the operator's
+template variables to concrete values at that site --- so the generator can fill
+and apply any candidate without knowing which strategy produced it. A separate
+pass assigns each candidate a difficulty level (below). We define three placement
+schemes; an operator declares which one it uses.
+
+\paragraph{Dependency-aware.} These placements target the supply-chain surface:
+the \texttt{source\_url} and \texttt{source\_hash} fields of a project's
+\texttt{.wrap} files, where a fallback dependency is resolved. The finder returns
+one candidate per matching wrap field. A correctness subtlety drives the one
+non-obvious rule here: the wrap parser synthesises a \texttt{source\_url} for
+\texttt{[wrap-git]} entries (copied from their \texttt{url} line) so downstream
+code has a uniform field to read, but that value is not a literal
+\texttt{source\_url=} line in the file. Treating it as a site would rewrite a git
+clone URL under the wrong field and make Meson attempt to clone an attacker URL
+(which hangs rather than failing fast), so dependency-aware placement restricts
+the URL/hash fields to true \texttt{[wrap-file]} entries. On GLib, this filter is
+what separates the two mutable \texttt{[wrap-file]} wraps (pcre2, zlib) from the
+six \texttt{[wrap-git]} entries that must not be touched.
+
+\paragraph{Configuration-aware.} These placements target the project's own build
+logic --- the \texttt{if}/\texttt{elif} branches that gate platform-specific or
+optional behaviour. The core of this scheme is a branch-reachability analysis:
+for every conditional the parser finds, it determines what gates the branch (a
+\texttt{get\_option()} name, a \texttt{host\_machine.system()} platform check, or
+no recognised gate), its nesting depth, and --- given a concrete build
+configuration --- whether the branch is actually reachable. Build-option values
+are taken from real \texttt{meson introspect -{}-buildoptions} output, so the
+analysis reasons about the configuration Meson itself would use rather than a
+private model. This answers the question that makes a configuration-gated
+injection meaningful: \emph{is this branch ever built, and under what options?}
+
+We scope one limitation explicitly. The reachability analysis is implemented and
+tested, but the step that turns a reachable branch into an applied payload
+candidate is deliberately not wired into generation; the configuration-aware
+finder returns no candidates in the live pipeline
+(\texttt{docs/config\_aware\_status.md}). For the benchmark we therefore place
+configuration-aware operators with a reference scaffolding that appends the
+payload at a canonical build-file site, rather than selecting a reachability-ranked
+nested branch automatically. The consequence for the evaluation is that
+configuration-aware mutants exist and run, but they are not placed at the deepest,
+least-reachable sites the analysis can identify (see the difficulty discussion in
+the Evaluation).
+
+\paragraph{Adversarial.} A third scheme is defined for placements that combine a
+dependency context with a configuration guard --- a wrap edit that only matters
+inside a rarely-taken branch --- so that triggering requires both conditions. It
+is specified in the candidate interface but not implemented for this evaluation.
+
+\paragraph{Difficulty levels.} Independent of scheme, each candidate is scored on a
+four-level scale measuring how hard the site is to notice in review or exercise in
+CI (\texttt{docs/difficulty\_levels.md}): level~1 is a top-level, obvious field
+(e.g.\ a wrap \texttt{source\_url}); level~2 is a single, unnested build-logic
+site; level~3 is a nested branch (depth $\geq 2$), where two conditions must hold
+for the code to run; and level~4 is a branch that is both nested and
+platform-guarded, so it is invisible to a review or CI matrix that does not build
+that platform-and-option combination. The scale is ordered by detectability rather
+than by payload potency: a level-1 injection can be fully effective, it is simply
+in plain sight. Difficulty is assigned from the candidate's scheme, the gating
+metadata from the reachability analysis (depth, platform guard), and the targeted
+field, and it labels every mutant in the corpus so results can be read by level.
