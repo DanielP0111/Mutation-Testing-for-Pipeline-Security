@@ -1,0 +1,36 @@
+\section{Work Distribution}
+\label{sec:work}
+
+The project was organized into four workstreams, one per team member, that
+met at shared interfaces: the taxonomy schema, the operator schema, the
+placement API and the mutant record. Table~\ref{tab:work} summarizes each
+member's responsibilities and main contributions.
+
+\begin{table}[h]
+  \caption{Work distribution.}
+  \label{tab:work}
+  \centering
+  \small
+  \begin{tabular}{>{\raggedright\arraybackslash}p{0.25\columnwidth}>{\raggedright\arraybackslash}p{0.67\columnwidth}}
+    \toprule
+    Member & Responsibilities and contributions \\
+    \midrule
+    Daniel Perera (lead) & Framework and evaluation: Meson parser, mutation
+      engine and reference placement, Docker build harness, validity oracle,
+      wrap integrity check, Foreman integration, per-phase sandbox,
+      benchmark runs on git and GLib, benign-commit false-alarm study, and
+      integration of the final report. \\
+    Rejoice Kumah & Attack taxonomy: the 50-incident corpus with phase,
+      dataflow and difficulty annotations, phase and dataflow taxonomies,
+      taxonomy audit report, inter-rater protocol, benign-commit corpus, and
+      the related-work survey. \\
+    Debora Sosa-Gomez & Mutation operators: operator schema and catalog of
+      20 specifications, abstraction and adaptation rules, the test-phase
+      operators, and the Meson versions of the toolchain and
+      release-tampering operators. \\
+    David Griffin & Placement: documentation of Meson's execution model,
+      placement rules, the dependency-, configuration-aware and adversarial
+      placement modules, and the difficulty-level design. \\
+    \bottomrule
+  \end{tabular}
+\end{table}

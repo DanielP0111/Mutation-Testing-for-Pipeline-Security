@@ -1,11 +1,17 @@
-% Results + discussion draft for the CIS 6614 final report (ACM two-column).
+% Evaluation section for the CIS 6614 final report (ACM two-column).
 % Numbers: final rerun at the Nov 23 freeze (runs data/benchmark_final_nov23_{git,glib},
 % 3 runs/mutant, --reference-placement --harness, wrap check + Foreman + --sandbox,
 % no --sandbox-network-phase). Supersedes the Nov 17/18 numbers.
 
-\section{Results}
+\section{Evaluation}
+\label{sec:results}
+We answer the three research questions of Section~\ref{sec:problem} on
+git and GLib. Every mutant was built three times in the harness, with and
+without each defense, on a single Apple Silicon host running Docker Desktop.
 
-\subsection{Mutant Validity}
+
+\subsection{RQ1: Mutant Validity}
+\label{sec:validity}
 Table~\ref{tab:validity} summarizes the validity oracle over three harness runs
 per mutant. No mutant changed level between runs (0 flaky). On git, 9 of 23
 applied mutants are \emph{effective}; on GLib, 5 of 12. Three operators that
@@ -44,7 +50,8 @@ never effective there. The XZ-style fixture read (op\_014) is effective on git
 but only \emph{setup\_valid} on GLib, because its template names a git test
 fixture that does not exist in GLib.
 
-\subsection{Defense Effectiveness}
+\subsection{RQ2: Defense Effectiveness}
+\label{sec:defenses}
 Table~\ref{tab:defenses} scores each defense on effective mutants only. On a
 clean rebuild, neither Foreman nor our sandbox raised a false positive on
 either target (0 warnings; all tests pass under the sandbox policy).
@@ -116,38 +123,51 @@ git no single defense covers all nine effective mutants, but their union does:
 the wrap check alone catches op\_002, and only the sandbox stops the two
 test-phase mutants.
 
-\section{Discussion and Limitations}
-\begin{itemize}
-  \item \textbf{Effects are proxies.} Markers, mock-server requests and disabled
-    subprojects stand in for damage; we do not execute real payloads.
-  \item \textbf{Confined is not prevented.} A confined payload still runs and
-    can act within its phase; the canary operator, for example, reads the secret
-    before its request is cut off. We report the two outcomes separately for this
-    reason.
-  \item \textbf{Network confinement depends on policy.} The canary is confined
-    only because no phase has network access in our runs. A project whose tests
-    need the network would have to open the test phase, and the same request
-    would then escape.
-  \item \textbf{\texttt{build/} is shared between phases.} Both the learned
-    Foreman policy and the sandbox permit writes to \texttt{build/}, so state
-    staged there by one phase and consumed by a later one passes both defenses.
-    No current operator exercises this channel.
-  \item \textbf{No release phase.} The harness ends after the test phase, so
-    op\_011's release-artifact attack runs at compile time and is scored as an
-    in-tree write. Attacks that only act on published artifacts are not
-    evaluated.
-  \item \textbf{One input check.} The only input-integrity check we evaluate is
-    our own wrap pinning; we do not claim the result for all supply-chain
-    tooling.
-  \item \textbf{Operator portability.} op\_014 hardcodes a git fixture, and the
-    test-phase operators target \texttt{t/t0001-init.sh}, a script in git's
-    default test subset; GLib has no equivalent shell tests. Operators need
-    target-specific placeholders to transfer.
-  \item \textbf{Scale.} Two Meson targets, 35 mutants, 14 effective, reference
-    placement, a single host (Apple Silicon, Docker Desktop).
-  % TODO(Rejoice): inter-rater agreement (docs/inter_rater_reliability.md covers
-  % only 15 incidents, 100% agreement -- reconcile with the 18-incident taxonomy),
-  % held-out generalization, benign-commit false-positive rate (32-commit corpus
-  % landed Nov 22; not yet scored against the defenses?). Report if done;
-  % otherwise list each here as a limitation.
-\end{itemize}
+\subsection{RQ3: False Alarms on Benign Changes}
+\label{sec:benign}
+To measure how often each defense flags legitimate work, we applied real
+upstream commits to the pinned targets and ran them through the same defenses
+with the policies learned on the unmodified target, as a deployed defense would
+meet a new change. The sample is systematic: the first 20 non-merge commits
+after each pinned release that modify a Meson file and apply cleanly to it
+(git: 20 of the first 49 such commits; GLib: 20 of 22). A commit counts as a
+false positive for Foreman if it raises a warning the clean rebuild did not,
+and for the sandbox if a phase or a test that passes without the sandbox fails
+under it. Six commits do not build on the pinned release (two fail at setup, three at
+compile, and one replaces a test in our test set). The failures we inspected
+come from intervening commits the change relies on, such as a
+\texttt{GIT-VERSION-GEN} option and GLib~2.82 availability macros that did not
+exist in the pinned release. We exclude these six, leaving 34.
+
+\begin{table}[t]
+  \caption{False positives on benign upstream commits (policies learned on the
+  pinned release).}
+  \label{tab:benign}
+  \centering
+  \resizebox{\columnwidth}{!}{%
+  \begin{tabular}{lrrrr}
+    \toprule
+    Target & Scored (excl.) & Wrap check & Foreman & Sandbox \\
+    \midrule
+    git v2.48.0 & 16 (4) & 0 & 2 & 0 \\
+    GLib 2.80.0 & 18 (2) & 0 & 0 & 0 \\
+    \midrule
+    Total & 34 (6) & 0/34 & 2/34 & 0/34 \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\paragraph{Foreman's false positives come from new source files.} Both
+flagged commits add files to the tree: one splits \texttt{common-main.c} into
+three new files and raises three warnings, the other adds one unit-test source
+and raises one. Compilation now reads in-tree files the learned policy has
+never seen, which is exactly the signal Foreman uses to detect in-tree
+payloads. The same mechanism that catches op\_015, op\_016 and op\_011 also
+flags ordinary growth of the code base, so a deployment would need to re-learn
+the policy whenever a commit adds sources.
+
+\paragraph{The sandbox and wrap check raise none.} No benign commit breaks a
+phase under the sandbox policy, because legitimate build changes write their
+outputs to \texttt{build/}, which the policy allows. The wrap check's result is
+vacuous: none of the 40 commits touches a wrap file.
+

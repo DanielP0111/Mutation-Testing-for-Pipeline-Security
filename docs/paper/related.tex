@@ -1,0 +1,46 @@
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Supply-chain attacks and taxonomies.} Thompson's compiler backdoor
+first showed that the toolchain can insert code no source review
+reveals~\cite{thompson1984trusting}. Ohm et al.\ review malicious packages in
+open-source ecosystems, most of which execute at install time through
+lifecycle hooks~\cite{ohm2020backstabber}. Ladisa et al.\ organize 107 attack
+vectors on open-source supply chains into an attack tree linked to 94
+real incidents and 33 safeguards~\cite{ladisa2023sok}, and Okafor et al.\
+derive secure design properties for supply chains from such
+attacks~\cite{okafor2022sok}. These works classify where in the supply chain an
+attack enters. Our corpus is narrower and more operational: it classifies
+attacks by the \emph{build phase} in which their payload executes and by
+dataflow pattern, because those are the properties an operator must preserve
+and that phase-based defenses act on.
+
+\paragraph{Supply-chain defenses.} Most deployed defenses protect the inputs and
+outputs of a build. in-toto records signed metadata for each step of a supply
+chain so that a consumer can verify who performed which step on which
+artifacts~\cite{intoto}, and SLSA defines levels of provenance and build
+integrity~\cite{slsa}. Reproducible builds let independent parties rebuild a
+release and compare the result bit for bit~\cite{lamb2022reproducible}, and Nix
+builds packages in isolated environments from fully specified
+inputs~\cite{nix}. These mechanisms establish that a build used the expected
+inputs or produced the expected outputs; an attack written into the project's
+own build scripts is part of the expected input and is reproduced faithfully.
+Our wrap integrity check stands in for this class of defense. Foreman instead
+constrains what each development phase may access while it
+runs~\cite{foreman}, which targets exactly the build-script attacks that input
+checks accept. Our sandbox is an enforcing counterpart that confines each phase
+in its own container. Foreman's authors demonstrate it on the XZ attack and name a
+benchmark of safe and poisoned builds as needed future work~\cite{foreman}; our
+mutants and benign-commit sample are a first step toward that benchmark, adding
+14 effective attacks across three phases and a false-alarm measurement.
+
+\paragraph{Mutation-based evaluation of security tools.} Mutation analysis
+measures the adequacy of a test suite by seeding faults and counting those it
+detects~\cite{jia2011mutation,papadakis2019mutation}. $\mu$SE adapts it to evaluate Android static
+analyzers by seeding data leaks into apps and found 13 undocumented flaws in
+data-leak detectors~\cite{muse}; MASC seeds cryptographic-API misuse derived
+from a taxonomy of 105 misuse cases into apps through 12 operators and
+found 19 flaws across nine crypto-detectors~\cite{masc}. We follow the same recipe of taxonomy, operators
+and seeding, but apply it to a dynamic setting: our mutants are attacks that
+must execute during a real build, which is why we need a validity oracle that
+confirms each attack's effect before any defense is scored.

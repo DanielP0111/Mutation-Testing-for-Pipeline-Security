@@ -1,0 +1,22 @@
+\begin{abstract}
+Attacks such as the XZ Utils backdoor and SolarWinds' SUNSPOT did not tamper
+with a dependency: they abused the victim's own build, hiding payloads in build
+scripts and test files that run during compilation and testing. Defenses
+against this \emph{pipeline poisoning} are emerging, but they are evaluated on
+a handful of hand-built scenarios. We adapt mutation analysis to evaluate them
+systematically. We collect 50 real build-pipeline incidents, generalize them
+into reusable mutation operators, and seed the resulting attacks into the Meson
+builds of git and GLib. A validity oracle builds every mutant in an isolated
+harness and keeps only those that verifiably achieve their declared effect with
+no defense present, so every defense score counts working attacks stopped, not
+broken builds. Of 35 mutants, 14 are effective. We evaluate three defenses on
+them: dependency pinning, the Foreman phase-isolation checker, and a per-phase
+container sandbox we built. Pinning stops only the one attack that edits a
+dependency. Foreman detects every attack that touches the source tree, which
+pinning cannot see, but misses payloads written to \texttt{/tmp} or sent over
+the network, including both test-phase attacks. The sandbox stops all but one
+attack, mostly by confining payloads that still run. No single defense covers
+every attack; their union does. On 34 benign upstream commits, Foreman raises
+two false alarms, both on commits that add source files; the sandbox raises
+none.
+\end{abstract}

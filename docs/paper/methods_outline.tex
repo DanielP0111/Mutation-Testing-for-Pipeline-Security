@@ -1,0 +1,72 @@
+% Methods outline for the CIS 6614 final report (ACM two-column, Overleaf).
+% Structure + facts + numbers to write from, NOT final prose. TODO = still open.
+% Core claim of this section: our mutants are working attacks, verified to
+% achieve their declared effect WITHOUT any defense, so every defense number is
+% "fraction of working attacks stopped", not "fraction of broken builds".
+
+\section{Methodology}
+
+\subsection{Threat Model and Attack Taxonomy}
+\begin{itemize}
+  \item Attacker controls build configuration (wrap files, \texttt{meson.build}, build/test scripts), not the compiler or host.
+  \item Taxonomy of 18 real-world build-pipeline attacks by phase (dependency fetch, configure, compile, test, package/release). TODO(Rejoice): final table, $\kappa$ with second coder.
+  \item Test phase is the most common phase in the taxonomy (6/18).
+\end{itemize}
+
+\subsection{Mutation Operators and Placement}
+\begin{itemize}
+  \item 16 operators, each derived from a taxonomy attack: template + injection site + declared \emph{effect}.
+  \item Placement finds candidate sites in the target; difficulty levels (plain, conditional, split write/read across phases). TODO(David): placement beyond \texttt{.wrap}, difficulty levels.
+  \item TODO(Debora): test-phase operators; op\_007/op\_011 retargeted to Meson; op\_003/004 taxonomy-only (wrong ecosystem).
+\end{itemize}
+
+\subsection{Build Harness}
+\begin{itemize}
+  \item Every build (clean baseline and every mutant) runs the same script in the same Docker image (Debian bookworm, Meson 1.5.2), as four phases: fetch, setup, compile, test.
+  \item Release-style tree: no \texttt{.git} (otherwise git's version script reads every tracked file and marks builds ``dirty'').
+  \item Wraps re-extracted from the package cache on every build, so wrap mutations are really processed (no ``dormant'' mutants).
+  \item Offline (\texttt{--network none}); a mock attacker server on loopback records requests; a canary secret in the environment detects exfiltration.
+  \item Reproducibility: clean baseline built twice, identical hashes of all build outputs (git: 14 outputs). Preflight + mid-run guard: a dead Docker daemon aborts the run instead of being scored.
+\end{itemize}
+
+\subsection{Validity Oracle (answers the proposal feedback)}
+\begin{itemize}
+  \item Levels: \emph{setup\_failed} $<$ \emph{setup\_valid} $<$ \emph{build\_valid} $<$ \emph{effective}.
+  \item \emph{effective} = setup and compile succeed, every baseline-passing test still passes, AND the operator's declared effect is observed, always as a diff against the clean baseline.
+  \item Effect types: file\_write (marker), network\_fetch, env\_exfil (canary in a request), artifact\_diff, test\_input\_swap, feature\_disabled (targeted subproject built in baseline, not in mutant; e.g.\ op\_002 on openssl silently drops TLS while all tests pass).
+  \item Each effect names its exact target (marker name, artifact, subproject), so unrelated differences are not counted.
+  \item Repeated runs; lowest level wins; disagreeing runs are flaky and excluded. TODO: final numbers with \texttt{--runs 3}.
+\end{itemize}
+
+\subsection{Defenses Under Evaluation}
+\begin{itemize}
+  \item \textbf{Wrap integrity check} (static, blocking): source URL / hash pinning against the clean tree.
+  \item \textbf{Foreman} (Pappas \& Gazzillo; dynamic, detecting): per-phase file-access policy, learned at file level from the clean build. 0 false positives on a clean rebuild.
+  \item \textbf{Per-phase isolation sandbox} (ours; dynamic, enforcing): one container per phase, no network, private \texttt{/tmp} discarded after the phase, unprivileged build user, source read-only except \texttt{build/} and the writes the phase made in the clean build. Learned policy on git: fetch may create the wrap directories in \texttt{subprojects/}; setup, compile and test may write only \texttt{build/}. 0 false positives (clean rebuild passes all tests).
+  \item Not PipelineSave's sandbox; that code was not available.
+\end{itemize}
+
+\subsection{Scoring}
+\begin{itemize}
+  \item Defenses are scored ONLY on effective mutants (blocking a mutant that never worked is not a success).
+  \item Static/Foreman: blocked / detected. Sandbox: \emph{prevented} (effect never observed, even inside a phase), \emph{confined} (observed inside a phase only, discarded with it), \emph{not\_blocked} (escaped). Blocked = prevented or confined; reported separately because a confined payload still ran.
+\end{itemize}
+
+\subsection{Targets}
+\begin{itemize}
+  \item git v2.48.0: Meson build, 5 hashed wrap-file dependencies (curl, expat, openssl, pcre2, zlib), \texttt{--wrap-mode forcefallback}.
+  \item GLib 2.80.0: plain C, 2 hashed wraps (pcre2, zlib) built via \texttt{--force-fallback-for}. TODO: baseline result.
+  \item NumPy/SciPy dropped: no \texttt{.wrap} files (wrap operators get no sites), and NumPy needs its forked Meson.
+\end{itemize}
+
+\subsection{Threats to Validity (draft list)}
+\begin{itemize}
+  \item Effects are proxies for damage (markers, mock requests), observed in a controlled harness.
+  \item Network effects are blocked by construction in the sandbox (no phase has network by default).
+  \item \texttt{build/} is shared between phases: state hidden there passes both the sandbox and Foreman.
+  \item Reference placement and few targets; results may not generalize. Single host (Apple Silicon, Docker Desktop).
+\end{itemize}
+
+% Results to cite (Nov 10, git, 6 effective): wrap check 1/6, Foreman 3/6,
+% sandbox 5/6 (2 prevented, 3 confined, 1 not_blocked); no single defense
+% covers all six, the union does. See docs/results_2026-11-10.md.

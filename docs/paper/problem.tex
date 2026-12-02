@@ -1,0 +1,44 @@
+\section{Problem Statement}
+\label{sec:problem}
+
+A build pipeline runs a sequence of development phases: fetching dependencies,
+configuring, compiling, testing and packaging a release. Each phase executes
+code the project ships alongside its program code, such as build files, hooks
+and test scripts, and each phase can read and write the source tree, the
+environment and the network unless something stops it. \emph{Pipeline
+poisoning} abuses this code so that a phase does something the project never
+intended, while the build still succeeds and its tests still pass.
+
+\paragraph{Threat model.} The attacker can modify a project's build
+configuration: its Meson build files, dependency wrap files, build hooks and
+test scripts. This models a malicious contributor or maintainer, a compromised
+repository, or a poisoned release tarball, as in the XZ
+attack~\cite{freund2024xz}. The attacker does not control the compiler, the
+build host or the container runtime. The attacker wants a concrete effect beyond
+the build, namely to write a payload to disk, exfiltrate a secret, alter a build
+artifact or silently disable a security feature, without failing the build or
+its tests.
+
+\paragraph{The evaluation gap.} Defenses against this threat follow three
+strategies: verify the inputs of the build (pinning, provenance), detect phases
+that behave unexpectedly (Foreman~\cite{foreman}), or enforce isolation between
+phases (sandboxing). Each is usually demonstrated on a small number of
+hand-built scenarios, which cannot show which classes of attack a defense
+misses, nor whether it blocks an attack or merely detects it after the payload
+has run. A systematic evaluation needs many realistic attacks, planted in real
+builds, each \emph{known to work}. That last requirement is what makes the
+problem hard: an injected build attack frequently breaks the build or never
+executes, for example because a cached dependency is never re-fetched or a
+payload lands after a script has already exited. If such a dead attack is
+counted as ``blocked'', the defense is credited for nothing.
+
+\paragraph{Research questions.} We therefore ask:
+\begin{itemize}
+  \item \textbf{RQ1 (validity):} Can real build-pipeline attacks be turned into
+    mutants that verifiably achieve their effect in real Meson projects?
+  \item \textbf{RQ2 (effectiveness):} Which working attacks do input pinning,
+    phase-isolation detection and per-phase sandboxing stop, and what do the
+    attacks each one misses have in common?
+  \item \textbf{RQ3 (cost):} How often does each defense raise a false alarm on
+    legitimate changes to the build?
+\end{itemize}

@@ -1,0 +1,78 @@
+\section{Introduction}
+
+Software supply-chain attacks increasingly target the build itself. In the XZ
+Utils backdoor (CVE-2024-3094), the payload was stored in binary test fixtures
+and extracted by a modified build script during the build, so that the
+released library carried a backdoor no source review of the C code would
+reveal~\cite{xzcve,freund2024xz}. In the SolarWinds compromise, the SUNSPOT
+implant watched for builds of the Orion product and swapped a source file
+during compilation~\cite{sunspot}. Neither attack changed a dependency. Both
+abused code that every project runs and few people review: the build
+configuration, build hooks and test scripts.
+
+Most deployed supply-chain defenses do not look there. Dependency pinning,
+signed provenance and reproducible builds check that the inputs and outputs of a
+build are the expected ones~\cite{intoto,slsa,lamb2022reproducible}; they do not
+constrain what the build does in between. Recent work proposes to treat build
+code as code and to isolate the phases of development (configure, build, test,
+release) from one another. Foreman, for example, checks that each phase reads
+and writes only the files it is permitted to, and flags the poisoned test files
+of the XZ attack~\cite{foreman}. Defenses like this are new, and like most
+security tools they are evaluated on a few hand-built attack scenarios. It is
+not known which attacks they stop, which they only detect, and which they miss.
+
+Mutation analysis offers a systematic alternative. It seeds a program with many
+small, realistic faults and measures how many a test suite or tool detects. In
+security, it has exposed 13 undocumented flaws in Android data-leak
+detectors~\cite{muse} and 19 in cryptographic-misuse detectors~\cite{masc}.
+We adapt it to build pipelines: the ``faults'' are attacks derived from real
+incidents, seeded into the build of a real project, and the ``tests'' are the
+defenses.
+
+Build pipelines add a difficulty that program mutants do not have. An injected
+build attack can easily break the build or simply never run. If such a mutant
+is ``blocked'' by a defense, the defense gets credit for stopping an attack
+that never worked. We therefore separate \emph{validity} from \emph{defense}:
+every mutant is first built and tested with no defense present, and it counts
+only if it is \emph{effective}, i.e., the build and its tests still pass and the
+attack's declared effect (a file written, a secret sent, a feature silently
+disabled) is observed. Defenses are scored only on effective mutants.
+
+\paragraph{Contributions.} We make the following contributions:
+\begin{itemize}
+  \item A corpus of 50 real build-pipeline incidents from 1984 to 2025,
+    classified by build phase and dataflow pattern (\S\ref{sec:taxonomy}).
+  \item A mutation framework for Meson builds: operators that generalize the
+    incidents, placement in a target's build files and test scripts, an
+    isolated four-phase build harness, and a validity oracle that verifies each
+    mutant's effect against a clean baseline (\S\ref{sec:operators}--\S\ref{sec:oracle}).
+  \item A benchmark on git and GLib: 35 mutants, of which 14 are effective
+    attacks spanning the setup, compile and test phases (\S\ref{sec:validity}).
+  \item An evaluation of three defenses that represent three strategies:
+    dependency pinning (input integrity), Foreman (phase-isolation detection),
+    and a per-phase container sandbox (enforcement), including their false
+    alarms on 34 real benign commits (\S\ref{sec:defenses}--\S\ref{sec:benign}).
+\end{itemize}
+
+\paragraph{Findings.} Each defense has a fixed boundary on what it can observe,
+and our mutants locate it. Pinning sees only dependency metadata and stops 1 of
+9 effective attacks on git. Foreman sees file accesses inside the source tree:
+it detects every attack that writes to or reads from the tree, which pinning
+cannot, but misses payloads that write to \texttt{/tmp} or use the network,
+including both test-phase attacks. The sandbox stops 8 of 9, but only 3 by
+prevention; the rest still execute and are confined to the phase that ran them.
+No single defense covers all attacks, while their union does. Foreman's
+sensitivity has a cost: its two false alarms on benign commits come from the
+same signal, new files read during compilation, that lets it detect in-tree
+attacks.
+
+To our knowledge, this is the first mutation-based evaluation of build-pipeline
+defenses; its scale (two Meson projects, 14 effective attacks) is that of a
+pilot study, and \S\ref{sec:limitations} discusses what it does not yet cover.
+
+Section~\ref{sec:problem} states the problem and research questions,
+Section~\ref{sec:related} reviews related work, Section~\ref{sec:method}
+presents our technique, Section~\ref{sec:results} evaluates it,
+Section~\ref{sec:discussion} discusses implications and limitations,
+Section~\ref{sec:work} describes the work distribution, and
+Section~\ref{sec:conclusion} concludes.

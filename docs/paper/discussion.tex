@@ -1,0 +1,93 @@
+\section{Discussion}
+\label{sec:discussion}
+
+\paragraph{Defenses should be layered by observation boundary.} The three
+defenses fail on disjoint sets of attacks. Pinning is the only one that stops
+the openssl downgrade, which looks like an ordinary build to both runtime
+defenses; Foreman is the only detector that sees build-script attacks inside
+the tree; the sandbox is the only defense that stops the test-phase attacks.
+A deployment that wants to cover all 14 effective attacks needs all three, and
+the paired operators make the reason concrete: moving a payload from the source
+tree to \texttt{/tmp} is enough to make it invisible to Foreman, without making
+the attack any harder to write.
+
+\paragraph{What phase-isolation detectors should observe next.} Foreman's
+blind spots are not specific to the test phase. It misses any payload whose
+effect lies outside the source tree: temporary files, the network and, by
+construction, configure-time decisions such as dropping an optional
+dependency. Extending the observed set to temporary directories and to network
+activity per phase would cover four of its five misses on git. The sandbox
+covers them today, but by discarding effects rather than refusing them.
+
+\paragraph{Confinement is a weaker guarantee than it looks.} Five of the
+sandbox's eight blocks on git are confinements: the payload ran with full
+access to its phase. In our harness that is harmless, but a real test phase
+often holds credentials, and the canary operator reads its secret before the
+missing network stops it. A sandbox that opens the network to the test phase,
+as many projects' tests require, would turn that confinement into an escape.
+Reporting prevention and confinement separately is what makes this visible.
+
+\paragraph{Learned policies trade false alarms for maintenance.} Both Foreman
+false alarms come from commits that add source files, which is ordinary
+development. Learning permissions at the level of directories instead of files
+would avoid them, but would also accept an in-tree payload written next to
+existing sources. The alternative is to re-learn the policy whenever a commit
+changes the build's file set, which moves the cost from false alarms to
+reviewing policy changes.
+
+\paragraph{Building working mutants is most of the work.} Many of our early
+mutants were not attacks. Wrap redirections never executed because Meson took
+the archive from its package cache; test-phase payloads appended to a git test
+script never ran because the script exits at \texttt{test\_done}; an
+exfiltration payload using \texttt{curl} failed silently because the build
+image does not ship it. Each of these looked like a successful defense until
+the oracle checked the effect. Any mutation-based evaluation of build defenses needs an
+oracle that checks the effect, not just that the mutant applied.
+
+\subsection{Limitations}
+\label{sec:limitations}
+\begin{itemize}
+  \item \textbf{Effects are proxies.} Markers, mock-server requests and disabled
+    subprojects stand in for damage; we do not execute real payloads.
+  \item \textbf{Confined is not prevented.} A confined payload still runs and
+    can act within its phase; the canary operator, for example, reads the secret
+    before its request is cut off. We report the two outcomes separately for this
+    reason.
+  \item \textbf{Network confinement depends on policy.} The canary is confined
+    only because no phase has network access in our runs. A project whose tests
+    need the network would have to open the test phase, and the same request
+    would then escape.
+  \item \textbf{\texttt{build/} is shared between phases.} Both the learned
+    Foreman policy and the sandbox permit writes to \texttt{build/}, so state
+    staged there by one phase and consumed by a later one passes both defenses.
+    No current operator exercises this channel.
+  \item \textbf{No release phase.} The harness ends after the test phase, so
+    op\_011's release-artifact attack runs at compile time and is scored as an
+    in-tree write. Attacks that only act on published artifacts are not
+    evaluated.
+  \item \textbf{One input check.} The only input-integrity check we evaluate is
+    our own wrap pinning; we do not claim the result for all supply-chain
+    tooling.
+  \item \textbf{Operator portability.} op\_014 hardcodes a git fixture, and the
+    test-phase operators target \texttt{t/t0001-init.sh}, a script in git's
+    default test subset; GLib has no equivalent shell tests. Operators need
+    target-specific placeholders to transfer.
+  \item \textbf{Benign sample.} 34 commits from the months after each pinned
+    release, one run each; commits that need earlier changes to build are
+    excluded, which may favor small, self-contained changes.
+  \item \textbf{No adversarial variants.} Every mutant is a plain, single-site
+    attack; the obfuscated and multi-phase variants in our placement design
+    were not completed, so the results describe an attacker who does not try
+    to evade the defenses.
+  \item \textbf{Taxonomy generalization.} The phase labels now have second-coder
+agreement ($\kappa=0.825$, \S\ref{sec:taxonomy}), but operators were derived
+from the whole corpus; we did not hold out incidents to test whether operators
+generalize to attacks they were not designed from.
+  \item \textbf{Scale.} Two Meson targets, 35 mutants, 14 effective, reference
+    placement, a single host (Apple Silicon, Docker Desktop).
+  % TODO(Rejoice): inter-rater agreement (docs/inter_rater_reliability.md covers
+  % only 15 incidents, 100% agreement -- reconcile with the 18-incident taxonomy),
+  % held-out generalization. (Benign FP rate: done, see tab:benign; Rejoice's
+  % 32-commit list had wrong hashes, corrected in data/evaluation/benign_sample/.) Report if done;
+  % otherwise list each here as a limitation.
+\end{itemize}

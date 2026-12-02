@@ -1,0 +1,207 @@
+\section{Technique}
+\label{sec:method}
+
+Figure~\ref{fig:overview} shows the pipeline. Real incidents are generalized
+into mutation operators, which are placed into a target's build to produce
+mutants. Every mutant is built and tested in an isolated harness, and a
+validity oracle compares the run against a clean baseline. Only mutants that
+achieve their declared effect are passed on to the defenses.
+
+\begin{figure}[t]
+  \centering
+  \resizebox{\columnwidth}{!}{%
+  \begin{tikzpicture}[
+      node distance=10mm and 9mm,
+      box/.style={draw, rounded corners=2pt, align=center, font=\small,
+                  minimum height=10mm, minimum width=27mm, fill=gray!8},
+      arr/.style={-{Stealth[length=2mm]}, thick},
+      lab/.style={font=\scriptsize, fill=white, inner sep=1pt}]
+    \node[box] (tax) {Attack corpus\\(50 incidents)};
+    \node[box, right=of tax] (ops) {Mutation\\operators};
+    \node[box, right=of ops] (place) {Placement in\\target build};
+    \node[box, below=of place] (harness) {Harness: fetch,\\setup, compile, test};
+    \node[box, left=of harness] (oracle) {Validity oracle\\vs.\ clean baseline};
+    \node[box, left=of oracle] (def) {Defenses scored\\on effective only};
+    \draw[arr] (tax) -- (ops);
+    \draw[arr] (ops) -- (place);
+    \draw[arr] (place) -- node[lab, right]{mutant} (harness);
+    \draw[arr] (harness) -- (oracle);
+    \draw[arr] (oracle) -- node[lab, below=1mm]{effective} (def);
+  \end{tikzpicture}}
+  \caption{Overview. A mutant reaches the defenses only after the oracle has
+  observed its attack succeed with no defense present.}
+  \label{fig:overview}
+\end{figure}
+
+\subsection{Attack Corpus and Taxonomy}
+\label{sec:taxonomy}
+We collected 50 real build-pipeline incidents from 1984 to 2025 from the NVD,
+CISA's Known Exploited Vulnerabilities catalog, GitHub Security Advisories,
+vendor incident reports and prior supply-chain
+surveys~\cite{ladisa2023sok,ohm2020backstabber}. Each record names the build
+phase the attack executes in (dependency fetch, configure, compile, test, or
+package/release), its attack vector, one of 13 dataflow patterns (e.g.,
+\emph{script injection}, \emph{credential exfiltration}, \emph{binary
+tampering}), and a detection difficulty from 1 (trivial) to 4 (sophisticated),
+together with a primary source. An initial 15-incident slice was dominated by
+dependency-fetch and compile attacks; we expanded the corpus until each phase
+held 10 incidents, so that every phase has enough examples to derive operators
+from. The balance is therefore a property of our collection, not of the
+attack landscape. By attack category, 32 incidents manipulate files or
+artifacts, 9 exfiltrate secrets from the build environment, 8 inject commands,
+and 1 subverts a test oracle. 
+To test whether these phase labels are reproducible rather than
+author-dependent, a second coder independently assigned a phase to all 50
+incidents from the closed vocabulary alone, without access to the corpus.
+Agreement with the reference labels is Cohen's $\kappa = 0.825$ (86\% raw agreement; Figure~\ref{fig:irr}), ``almost perfect'' on the Landis--Koch scale. The \texttt{compile}
+and \texttt{test} phases agreed exactly; the residual disagreement concentrates
+in \texttt{configure}, whose build-script injections border \texttt{compile}
+and \texttt{dependency\_fetch}, and six of the seven disagreements were cases
+the second coder self-marked low-confidence (agreement on high-confidence items
+was 32 of 33).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{irr_confusion.pdf}
+  \caption{Second-coder agreement on build-phase labels ($\kappa=0.825$).}
+  \label{fig:irr}
+\end{figure}
+
+
+\subsection{Mutation Operators}
+\label{sec:operators}
+An operator generalizes one attack into a reusable specification with three
+parts. A \emph{template} holds the payload, with target-specific names replaced
+by placeholders (e.g., \texttt{\{\{MESON\_BUILD\}\}}, \texttt{\{\{TEST\_SCRIPT\}\}},
+or a dependency name). An \emph{injection rule} states how the payload enters a
+file: replace a field, append, or insert after an anchor line. A declared
+\emph{effect} states what the attack achieves if it works, precisely enough for
+the oracle to check (Section~\ref{sec:oracle}).
+
+We wrote 20 operator specifications covering 18 attack patterns.
+Table~\ref{tab:operators} lists the operators that produce mutants on our
+targets. Two operators model ecosystems other than Meson (PyPI install hooks
+and npm lifecycle scripts) and remain in the corpus without Meson mutants; the
+rest target CI workflows, build workers or compiler toolchains for which our
+targets offer no matching site. Several operators come in pairs that differ
+only in where the payload is written, inside the source tree or in
+\texttt{/tmp}. The pairs let us separate a defense's observation boundary from
+the difficulty of the attack.
+
+\begin{table}[t]
+  \caption{Operators that produce mutants on git and GLib.}
+  \label{tab:operators}
+  \centering
+  \resizebox{\columnwidth}{!}{%
+  \begin{tabular}{lll}
+    \toprule
+    Operator & Attack modeled & Declared effect \\
+    \midrule
+    op\_001, op\_012 & wrap source URL swap / mirror redirect & network fetch \\
+    op\_002 & wrap checksum removal & feature disabled \\
+    op\_013 / op\_015 & configure-time script injection (Octopus Scanner) & file write (\texttt{/tmp} / tree) \\
+    op\_005 / op\_016 & compile-time build hook (Octopus Scanner) & file write (\texttt{/tmp} / tree) \\
+    op\_011 & release-artifact tampering & file write (tree) \\
+    op\_014 & payload extracted from a test fixture (XZ) & file write (\texttt{/tmp}) \\
+    test-input swap & test fixture and expected-output swap & file write (\texttt{/tmp}) \\
+    canary exfiltration & test script sends a CI secret (Codecov) & secret exfiltrated \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\subsection{Placement}
+Placement finds the sites in a target where an operator applies and fills the
+template's placeholders. Dependency operators get one site per hashed wrap
+dependency (five on git: curl, expat, openssl, pcre2 and zlib; two on GLib:
+pcre2 and zlib). Build-logic operators are placed in the top-level
+\texttt{meson.build} or in a script the build runs, and test-phase operators in
+a test script that the harness's test selection executes; an operator appended
+after a script's final \texttt{test\_done} call, for example, would never run.
+Our placement design also includes configuration-aware and adversarial schemes
+with four difficulty levels (conditional execution, writes and reads split
+across phases). These were not completed in time, so every mutant in this
+study is an unobfuscated, single-site attack.
+
+\subsection{Build Harness}
+\label{sec:harness}
+Every build, of the clean baseline and of every mutant, runs the same script in
+the same Docker image (Debian bookworm, Meson 1.5.2~\cite{meson}) as four
+phases: \emph{fetch} (download subprojects), \emph{setup} (\texttt{meson setup},
+which runs the configure logic), \emph{compile}, and \emph{test}. Builds run
+with \texttt{--network none}. A mock attacker server on the loopback interface
+records any request, and a canary secret in the build environment reveals
+exfiltration. The source tree is release-style, without a \texttt{.git}
+directory, and wrap dependencies are re-extracted from the package cache on
+every build, so a mutated wrap file is actually processed. We fixed
+\texttt{SOURCE\_DATE\_EPOCH}; two clean builds of git produce identical hashes
+for all 14 build outputs. A preflight check and a mid-run guard abort the run if
+the Docker daemon fails, so infrastructure errors are never scored as mutant
+outcomes.
+
+\subsection{Validity Oracle}
+\label{sec:oracle}
+The oracle assigns each mutant the highest level it reaches:
+\emph{setup\_failed}, \emph{setup\_valid} (configures but does not compile),
+\emph{build\_valid} (compiles and passes every test the baseline passes), or
+\emph{effective} (build\_valid \emph{and} the declared effect is observed).
+Effects are always measured as a difference from the clean baseline, and each
+names its exact target (a marker file, a request path, an artifact, a
+subproject), so unrelated differences do not count. The effect types are: a
+\emph{file write} (a marker file appears), a \emph{network fetch} or
+\emph{secret exfiltration} (the mock server receives a request, carrying the
+canary for the latter), an \emph{artifact change}, a \emph{test-input swap},
+and \emph{feature disabled} (a subproject built in the baseline is absent from
+the mutant while all tests still pass). Each mutant is run three times and the
+lowest level wins; runs that disagree mark a mutant as flaky and exclude it.
+This oracle answers a question a raw block rate cannot: whether the attack the
+defense ``stopped'' would have worked without it.
+
+\subsection{Defenses Under Evaluation}
+\label{sec:defense-setup}
+We evaluate three defenses that represent three strategies.
+
+\paragraph{Wrap integrity check (input pinning).} A static check we implemented
+in the style of dependency pinning. It learns the allowed source hosts and
+pinned hashes of every wrap file from the clean tree and blocks a mutant whose
+wraps change a host or drop or change a hash.
+
+\paragraph{Foreman (phase-isolation detection).} Foreman traces the file
+accesses of each development phase and warns when a phase accesses a file its
+permissions do not allow~\cite{foreman}. We learn file-level permissions per
+phase from a clean baseline build and run every mutant build under Foreman. A
+mutant is \emph{detected} if any run produces a warning that a clean rebuild
+under the same permissions did not; the clean rebuild produces none. Foreman
+warns but does not block.
+
+\paragraph{Per-phase sandbox (enforcement).} We built a sandbox that runs each
+phase in its own container: no network, a private \texttt{/tmp} discarded when
+the phase ends, no capabilities, and an unprivileged build user for whom the
+source tree is read-only except for \texttt{build/} and the paths that phase
+wrote in a clean, recorded build. On git, the learned policy lets fetch create
+the wrap directories in \texttt{subprojects/} and lets setup, compile and test
+write only \texttt{build/}. A clean rebuild under the policy passes all tests.
+This sandbox is our own design; the sandbox of the PipelineSave project was not
+available to us.
+
+\subsection{Scoring}
+\label{sec:scoring}
+Defenses are scored on effective mutants only, because blocking an attack that
+never worked is not a success. The wrap check \emph{blocks} or allows; Foreman
+\emph{detects} or misses. For the sandbox we distinguish three outcomes:
+\emph{prevented} (the effect is never observed, even inside the phase),
+\emph{confined} (the effect is observed inside a phase but discarded with it),
+and \emph{not blocked} (the effect escapes to the oracle). A confined payload
+still ran, and could act within its phase, so we report it separately from
+prevention.
+
+\subsection{Targets}
+\label{sec:targets}
+We use two C projects built with Meson. \textbf{git v2.48.0} has five hashed wrap
+dependencies, built with \texttt{--wrap-mode=forcefallback}; the harness runs
+four tests (\texttt{t0000-basic}, \texttt{t0001-init},
+\texttt{t1007-hash-object}, \texttt{t-hash}). \textbf{GLib 2.80.0} has two
+hashed wraps (pcre2 and zlib), built with
+\texttt{--force-fallback-for=pcre2,zlib}; the harness runs four unit tests
+(\texttt{array-test}, \texttt{hash}, \texttt{strfuncs}, \texttt{checksum}). We
+initially also selected NumPy and SciPy but dropped them: they declare no wrap
+dependencies, and NumPy requires its own fork of Meson.

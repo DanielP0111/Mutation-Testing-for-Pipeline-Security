@@ -1,0 +1,23 @@
+\section{Conclusion and Future Work}
+\label{sec:conclusion}
+
+We adapted mutation analysis to build-pipeline security: real incidents become
+operators, operators become attacks seeded into the Meson builds of git and
+GLib, and a validity oracle keeps only the attacks that verifiably work before
+any defense is scored. On 14 effective attacks, the three defenses we evaluated
+behave according to what each can observe. Dependency pinning sees only
+dependency metadata. Foreman sees file accesses inside the source tree, which
+lets it detect build-script attacks that pinning accepts, but not payloads
+written to \texttt{/tmp} or sent over the network. A per-phase sandbox stops
+almost everything, though mostly by confining payloads that still execute. No
+single defense covers every attack; together they do. On 34 benign upstream
+commits, Foreman's two false alarms come from the same signal that drives its
+detections, and the sandbox raises none.
+
+These results suggest two directions for phase-isolation defenses: extend what
+the detector observes beyond the source tree (temporary files, network
+activity, the test phase), and re-learn or adapt permissions when a commit
+legitimately adds files. For the benchmark, the next steps are the adversarial
+placement schemes and difficulty levels we designed but did not complete, a
+release phase in the harness, more Meson targets. The operators, harness, oracle and
+benign-commit sample are available in our project repository.
