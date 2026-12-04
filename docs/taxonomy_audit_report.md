@@ -15,7 +15,7 @@ Before large-scale benchmark generation (Phase 4), we audited all **50 attack re
 * **Schema Completeness:** 100% populated across all 10 required fields (`id`, `name`, `year`, `cve`, `source_url`, `build_phase`, `attack_vector`, `dataflow_pattern`, `detection_difficulty`, `notes`) — **0 blank, null, or `TODO` entries**
 * **Controlled Vocabulary Compliance:** 100% of records map strictly to the **5 build phases** (`phase_taxonomy.md`) and **13 standardized dataflow patterns** (`dataflow_taxonomy.md`)
 * **Source & CVE Verification:** All 50 records include verified primary reference URLs synced 1-to-1 with `data/taxonomy/sources.md`, with **6 formal CVEs** (`CVE-2022-23812`, `CVE-2024-3094`, `CVE-2021-42574`, `CVE-2023-42793`, `CVE-2024-23897`, `CVE-2019-15107`) verified against NVD/CISA advisories.
-* **Inter-Rater Reliability ($\kappa$):** Protocol and blinded 15-incident evaluation matrix established in `docs/inter_rater_reliability.md` (status: *in progress*, awaiting Coder 2 independent labels).
+* **Inter-Rater Reliability ($\kappa$):** Completed across all 50 incidents in `docs/inter_rater_reliability.md` ($\kappa = 0.825$, 86% raw agreement / 43 of 50, "almost perfect").
 
 ---
 
@@ -32,7 +32,7 @@ To verify alignment with the mutation operator catalog's four primary categories
 | **`package_release`** | 10 | 0 | 0 | 0 | **10** |
 | **Total** | **32** | **8** | **9** | **1** | **50** |
 
-*Note: `ATK-037` (pytest/tox Fixture Poisoning) targets test fixtures (`conftest.py`) specifically to exfiltrate CI environment secrets and is counted under Environment Exfiltration above; `ATK-040` (Test Oracle Subversion) directly targets test exit codes and coverage gates.*
+*Note: Only `ATK-040` (Test Oracle Subversion) is counted under **Test-Input / Oracle** (1). Although `ATK-037` (pytest/tox Fixture Poisoning) abuses a test fixture (`conftest.py`), its primary dataflow pattern is `credential_exfiltration`, so it is classified exclusively under **Environment Exfiltration** (counted within the 5 `test`-phase / 9 total Environment Exfiltration incidents).*
 
 ---
 
@@ -74,7 +74,5 @@ All **13 dataflow patterns** defined in `data/taxonomy/dataflow_taxonomy.md` are
 ## 5. Gap Analysis & Resolution
 
 1. **Initial Phase Imbalance (Resolved):** During Phases 1–2, the initial 15-incident vertical slice was heavily skewed toward high-profile `dependency_fetch` and `compile` incidents. In Phase 3, we systematically expanded the corpus using NVD, CISA KEV, GitHub Security Advisories, Trail of Bits, Snyk, and academic supply-chain surveys to achieve an exact **10-incident balance across all 5 build phases**.
-2. **Structural Zeros in Table 1 (Expected Domain Boundaries):** Zero-count cells in Table 1 reflect structural properties of software build pipelines rather than missing research:
-   * **Test-Input / Oracle attacks** inherently occur in the **`test`** phase (`ATK-037`, `ATK-040`) and do not apply to `dependency_fetch`, `configure`, `compile`, or `package_release`.
-   * **`compile`** and **`package_release`** attacks predominantly operate through **File / Artifact Manipulation** (source tampering, compiler/runtime injection, linker hijacking, binary/library substitution, and tarball tampering) rather than shell-based command injection or CI environment harvesting.
+2. * **Test-Input / Oracle attacks** inherently occur in the **`test`** phase (`ATK-040`) and do not apply to `dependency_fetch`, `configure`, `compile`, or `package_release`.
 3. **Benign False-Positive Baseline (Aligned with Active Targets):** Dropped `numpy`/`scipy` placeholders were replaced with **32 verified real-world `meson.build` commits** (16 `git`, 16 `gnome-glib`) with direct GitHub commit links (`data/evaluation/benign_commits.json`), certifying the taxonomy and baseline artifacts for Phase 4 benchmark generation and Phase 5 defense evaluation.
