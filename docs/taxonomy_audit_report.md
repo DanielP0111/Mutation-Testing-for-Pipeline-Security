@@ -3,7 +3,7 @@
 **Owner:** Rejoice Kumah  
 **Date:** November 26, 2026  
 **Corpus Version:** 50 Real-World Build-Pipeline Incidents (`data/taxonomy/attacks.json`, `data/taxonomy/attacks.csv`)  
-**Benign Baseline:** 32 Verified Meson Commits (`data/evaluation/benign_commits.json`: 16 `git`, 16 `gnome-glib`)
+**Benign Baseline:** 40-commit systematic sample (20 `git`, 20 `gnome-glib`; `data/evaluation/benign_sample/benign_sample.json`). An earlier hand-curated 32-commit list (`data/evaluation/benign_commits.json`) is retained for reference only.
 
 ---
 
@@ -74,5 +74,6 @@ All **13 dataflow patterns** defined in `data/taxonomy/dataflow_taxonomy.md` are
 ## 5. Gap Analysis & Resolution
 
 1. **Initial Phase Imbalance (Resolved):** During Phases 1–2, the initial 15-incident vertical slice was heavily skewed toward high-profile `dependency_fetch` and `compile` incidents. In Phase 3, we systematically expanded the corpus using NVD, CISA KEV, GitHub Security Advisories, Trail of Bits, Snyk, and academic supply-chain surveys to achieve an exact **10-incident balance across all 5 build phases**.
-2. * **Test-Input / Oracle attacks** inherently occur in the **`test`** phase (`ATK-040`) and do not apply to `dependency_fetch`, `configure`, `compile`, or `package_release`.
-3. **Benign False-Positive Baseline (Aligned with Active Targets):** Dropped `numpy`/`scipy` placeholders were replaced with **32 verified real-world `meson.build` commits** (16 `git`, 16 `gnome-glib`) with direct GitHub commit links (`data/evaluation/benign_commits.json`), certifying the taxonomy and baseline artifacts for Phase 4 benchmark generation and Phase 5 defense evaluation.
+2. **Test-Input / Oracle Scope (Clarified):**
+   * **Test-Input / Oracle attacks** inherently occur in the **`test`** phase (`ATK-040`) and do not apply to `dependency_fetch`, `configure`, `compile`, or `package_release`.
+3. **Benign False-Positive Baseline (Revised):** The original 32-commit list (16 `git`, 16 `gnome-glib`) was audited against upstream history: 7 hashes matched exactly, 22 were corrected by commit title (see `data/evaluation/benign_sample/benign_commits_resolved.json`), and 3 (`BEN-004`, `BEN-012`, `BEN-025`) could not be found. Because these commits postdate the pinned targets (git v2.48.0, GLib 2.80.0), the false-positive evaluation uses a systematic sample instead: the first 20 non-merge Meson-touching commits after each pinned tag that apply cleanly (`data/evaluation/benign_sample/`).
