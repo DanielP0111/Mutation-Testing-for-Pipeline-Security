@@ -3,7 +3,7 @@
 **Owner:** Rejoice Kumah  
 **Date:** November 26, 2026  
 **Corpus Version:** 50 Real-World Build-Pipeline Incidents (`data/taxonomy/attacks.json`, `data/taxonomy/attacks.csv`)  
-**Benign Baseline:** 40-commit systematic sample (20 `git`, 20 `gnome-glib`; `data/evaluation/benign_sample/benign_sample.json`). An earlier hand-curated 32-commit list (`data/evaluation/benign_commits.json`) is retained for reference only.
+**Benign Baseline:** 40-commit systematic sample (`data/evaluation/benign_sample/`, see §5)
 
 ---
 
@@ -33,6 +33,8 @@ To verify alignment with the mutation operator catalog's four primary categories
 | **Total** | **32** | **8** | **9** | **1** | **50** |
 
 *Note: Only `ATK-040` (Test Oracle Subversion) is counted under **Test-Input / Oracle** (1). Although `ATK-037` (pytest/tox Fixture Poisoning) abuses a test fixture (`conftest.py`), its primary dataflow pattern is `credential_exfiltration`, so it is classified exclusively under **Environment Exfiltration** (counted within the 5 `test`-phase / 9 total Environment Exfiltration incidents).*
+
+**Category mapping rule:** Categories are derived from each incident's `dataflow_pattern`: `script_injection` → Command Injection; `credential_exfiltration` and `memory_harvesting` → Environment Exfiltration; `ATK-040` (Test Oracle Subversion) → Test-Input / Oracle; all other incidents → File Manipulation.
 
 ---
 
