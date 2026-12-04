@@ -1,6 +1,6 @@
-# Benign Build-Script Commit Baseline (Corpus: 32 Commits)
+# Benign Build-Script Commit Baseline (Original 32-Commit List, Superseded)
 
-To evaluate the false-positive rate and specificity of PipelineSave, we curated **32 verified non-malicious commits** modifying `meson.build` across the benchmark's two active Meson target projects (`git` and `gnome-glib`).
+> **Status:** The false-positive evaluation uses the 40-commit systematic sample in `data/evaluation/benign_sample/`. The 32 commits below were hand-curated and later audited: 7 hashes were exact, 22 were corrected by commit title (`benign_commits_resolved.json`), and 3 (`BEN-004`, `BEN-012`, `BEN-025`) could not be found. The hashes and links in the table are the original, unverified values and are kept for reference only.
 
 | ID | Project | Commit | Target File | Change Type | Description |
 | :--- | :---: | :---: | :--- | :--- | :--- |
